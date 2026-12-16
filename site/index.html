@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Trade Republic</title>
+<meta name="claude:search" content="Panel personal para ver lo ganado y perdido invirtiendo con Trade Republic. Se sube la exportación CSV de transacciones o el informe fiscal en PDF y la página calcula en el navegador la evolución de lo ganado, resultados por año, mes o fechas, cada venta agrupada por activo, la cartera abierta y una guía breve de la Renta en España con un simulador para pagar menos. Franja azul cielo, gráfica de línea con cursor, cifras grandes; parecido a un extracto de bróker con asesor fiscal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e6eef7);--mut:light-dark(#506176,#97a8bc);--sky:light-dark(#4fb3e8,#123a5c);--skyink:light-dark(#0c1d33,#eaf4fc);--line:light-dark(#e2e8ef,#1d3049);--soft:light-dark(#f3f6f9,#0f1f33);--card:light-dark(#ffffff,#122640);--pos:light-dark(#0a7a3d,#56d68f);--neg:light-dark(#c3262b,#ff8585);--posbg:light-dark(#e4f5ea,#12392a);--negbg:light-dark(#fde8e8,#3d1b22);--acc:#ff7a1a;--warn:light-dark(#8a5a00,#ffc46b);--warnbg:light-dark(#fff4dc,#3a2c10);--savec:light-dark(#7ee2a8,#0a7a3d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:110px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3{font-family:Outfit,Inter,system-ui,sans-serif;font-weight:600;line-height:1.08;margin:0}
+h2{font-size:clamp(24px,3vw,32px)}h3{font-size:19px}
+p{margin:0}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+.scroll{overflow-x:auto}
+.small{font-size:14px}.tiny{font-size:13px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--line);background:var(--card);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:inherit;font-weight:500}
+.btn.main{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{flex:none;min-height:40px;padding:0 15px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:disabled{opacity:.35;cursor:default}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:thin}
+select.sel,input.inp{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--line);background:var(--card)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.res{font-weight:600;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;line-height:1.5;padding:1px 8px;border-radius:9px;background:var(--soft);color:var(--mut);border:1px solid var(--line);white-space:nowrap;vertical-align:2px;font-weight:500}
+.tag.w{background:var(--warnbg);color:var(--warn);border-color:transparent}
+.tag.n{background:var(--negbg);color:var(--neg);border-color:transparent}
+.tag.p{background:var(--posbg);color:var(--pos);border-color:transparent}
+.note{background:var(--warnbg);border-radius:12px;padding:12px 14px;font-size:15px}
+.note b{color:var(--warn)}
+table{width:100%;border-collapse:collapse}
+th{font-weight:500;color:var(--mut);font-size:13px;text-align:right;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+td .s{display:block;font-size:13px;color:var(--mut)}
+td .s a{color:inherit}
+.cp{border:1px solid var(--line);background:var(--card);border-radius:8px;min-height:30px;min-width:44px;padding:0 8px;font-size:13px;cursor:pointer;margin-left:6px;vertical-align:1px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+#top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+#top .row1{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:10px max(5vw,16px) 0}
+#top .brand{font:600 20px/1.2 Outfit,Inter,sans-serif}
+#upd{font-size:13px;color:var(--mut);padding:0 max(5vw,16px)}
+#tabs{display:flex;gap:4px;overflow-x:auto;padding:4px max(5vw,16px) 0;scrollbar-width:none}
+#tabs a{flex:none;min-height:44px;display:flex;align-items:center;padding:0 14px;color:var(--mut);text-decoration:none;font-weight:500;border-bottom:3px solid transparent}
+#tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--acc)}
+</style>
+<header id="top">
+ <div class="row1"><span class="brand">Mi Trade Republic</span><a class="btn small" href="#actualizar" style="min-height:40px">Subir archivo</a></div>
+ <p id="upd"></p>
+ <nav id="tabs" aria-label="Secciones"><a href="#resumen">Resumen</a><a href="#ventas">Ventas</a><a href="#cartera">Cartera</a><a href="#renta">Renta</a><a href="#actualizar">Actualizar</a></nav>
+</header>
+
+<main>
+<!-- ================= RESUMEN ================= -->
+<style>
+#hero{background:var(--sky);color:var(--skyink)}
+#hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,4vw,48px);align-items:start}
+#hero .kick{font-size:15px;opacity:.85}
+#hero h1{font-size:clamp(34px,4.6vw,54px);margin-top:6px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:20px}
+.fig b{display:block;font:600 clamp(19px,2vw,24px)/1.1 Outfit,Inter,sans-serif}
+.fig span{font-size:13px;opacity:.85}
+.paper{margin-top:18px;background:color-mix(in srgb,var(--bg) 60%,transparent);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
+.paper input{width:9em;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);text-align:right}
+.cbox{position:relative}
+#lc{display:block;width:100%;height:clamp(250px,30vw,340px);overflow:visible;touch-action:pan-y}
+#ltip,#btip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgb(0 0 0/.18);display:none;z-index:3;max-width:250px}
+@media(max-width:860px){#hero .wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){.figs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.paper{grid-template-columns:minmax(0,1fr)}}
+.ptools{display:grid;gap:8px;margin-top:14px}
+.range{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+.range input{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 10px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0 26px}
+.tile{border-radius:16px;padding:14px 16px;border:1px solid var(--line);background:var(--card)}
+.tile b{display:block;font:600 clamp(22px,2.6vw,30px)/1.1 Outfit,Inter,sans-serif;margin:4px 0}
+.tile span{font-size:13px;color:var(--mut)}
+.tile.net{background:var(--ink);color:var(--bg);border-color:var(--ink)}.tile.net span{color:inherit;opacity:.75}
+@media(max-width:640px){.tiles{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.tile.net{grid-column:1/-1}}
+.two{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(20px,4vw,48px)}
+@media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}}
+#bc{display:block;width:100%;height:260px;overflow:visible}
+.brk a{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
+.brk a:hover b{text-decoration:underline}
+.brk .bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.brk .bar i{display:block;height:100%;border-radius:3px}
+.bw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+@media(max-width:700px){.bw{grid-template-columns:minmax(0,1fr)}}
+.op{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.op .d{font-size:13px;color:var(--mut)}
+</style>
+<section data-view="resumen">
+ <div id="hero" class="band"><div class="wrap">
+  <div>
+   <p class="kick" id="hkick"></p>
+   <h1 id="hnum"></h1>
+   <div class="figs">
+    <div class="fig"><span>Ganado</span><b id="hw"></b></div>
+    <div class="fig"><span>Perdido</span><b id="hl"></b></div>
+    <div class="fig"><span>Impuestos y comisiones</span><b id="ht"></b></div>
+   </div>
+   <div class="paper" id="paper">
+    <div style="grid-column:1/-1"><b>Cartera abierta, sobre el papel: <span id="pres"></span></b><br><span class="small">Invertido <span id="pinv"></span> · <span id="pxs"></span></span></div>
+    <p class="small" style="grid-column:1/-1" id="ptot"></p>
+    <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn small" type="button" data-act="px">Recargar precios</button><span class="pxmsg"></span></div>
+   </div>
+  </div>
+  <div>
+   <p class="small" style="margin-bottom:4px"><b>Cómo ha ido creciendo lo ganado</b> · pasa el dedo o el ratón por la línea</p>
+   <div class="cbox"><svg id="lc" role="img" aria-label="Evolución de lo ganado acumulado"></svg><div id="ltip"></div></div>
+  </div>
+ </div></div>
+
+ <div class="band"><div class="wrap">
+  <h2>¿Cuánto en cada periodo?</h2>
+  <div class="ptools">
+   <div class="chips" id="ychips" role="group" aria-label="Año"></div>
+   <div class="chips" id="mchips" role="group" aria-label="Mes"></div>
+   <div class="range"><span class="mut">o entre fechas</span><input type="date" id="from" aria-label="Desde"><span class="mut">y</span><input type="date" id="to" aria-label="Hasta"><button class="chip" type="button" id="clr" hidden>Quitar fechas</button></div>
+  </div>
+  <div class="tiles">
+   <div class="tile"><span>Ganado</span><b class="pos" id="pw"></b><span id="pws"></span></div>
+   <div class="tile"><span>Perdido</span><b class="neg" id="pl"></b><span id="pls"></span></div>
+   <div class="tile net"><span id="pnl"></span><b id="pn"></b><span>ya restados impuestos y comisiones</span></div>
+  </div>
+  <div class="two">
+   <div>
+    <h3 id="bct"></h3>
+    <p class="small mut" style="margin:4px 0 10px" id="bcs"></p>
+    <div class="cbox"><svg id="bc" role="img" aria-label="Resultado por periodo"></svg><div id="btip"></div></div>
+   </div>
+   <div><h3>De dónde sale</h3><div class="brk" id="brk" style="margin-top:6px"></div></div>
+  </div>
+  <div class="bw">
+   <div class="card"><h3 class="pos">Mejores ventas</h3><div id="best"></div></div>
+   <div class="card"><h3 class="neg">Peores ventas</h3><div id="worst"></div></div>
+  </div>
+ </div></div>
+</section>
+
+<!-- ================= VENTAS ================= -->
+<style>
+.vtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr);gap:10px;margin:16px 0 10px}
+.vtools label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.vtools select,.vtools input{width:100%}
+@media(max-width:760px){.vtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vtools .q{grid-column:1/-1}}
+.vrow2{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:3px;background:var(--card)}
+.seg button{min-height:38px;padding:0 14px;border:0;border-radius:19px;background:transparent;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vsum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 6px}
+.vsum .card b{display:block;font:600 clamp(19px,2.4vw,24px)/1.1 Outfit,Inter,sans-serif;margin-top:2px}
+@media(max-width:600px){.vsum{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vsum .card:last-child{grid-column:1/-1}.vsum .card{padding:12px 14px}}
+.wl{display:flex;height:10px;border-radius:5px;overflow:hidden;gap:2px;margin:10px 0 18px}
+details.as{border-bottom:1px solid var(--line)}
+details.as>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) minmax(70px,180px) 7.5em 16px;gap:4px 14px;align-items:center;padding:12px 4px;min-height:56px}
+details.as>summary::-webkit-details-marker{display:none}
+details.as .nm{font-weight:600}
+details.as .sub{font-size:13px;color:var(--mut)}
+.dv{position:relative;height:14px}
+.dv::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.dv i{position:absolute;top:0;height:100%;border-radius:3px}
+details.as .rv{text-align:right}
+details.as .rv .tiny{display:block}
+.chev{color:var(--mut);transition:transform .15s;text-align:center}
+details[open]>summary .chev{transform:rotate(90deg)}
+.mv{padding:0 4px 14px}
+.mv .sl{display:grid;grid-template-columns:6.6em minmax(0,1fr) auto;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line);font-size:15px}
+.mv .sl .k{font-weight:500}
+.mv .sl .x{font-size:13px;color:var(--mut)}
+@media(max-width:600px){details.as>summary{grid-template-columns:minmax(0,1fr) 6.8em 14px}.dv{display:none}.mv .sl{grid-template-columns:minmax(0,1fr) auto}.mv .sl .dt{grid-column:1/-1;font-size:13px;color:var(--mut)}}
+</style>
+<section data-view="ventas" hidden>
+ <div class="band"><div class="wrap">
+  <h2>Tus ventas</h2>
+  <p class="mut small" style="margin-top:6px">Cada venta, con cuándo y a cuánto compraste. Las comisiones ya están descontadas.</p>
+  <div class="vtools">
+   <label>Qué ver<select class="sel" id="vk"></select></label>
+   <label>Año<select class="sel" id="vy"></select></label>
+   <label>Mes<select class="sel" id="vm"></select></label>
+   <label class="q">Buscar<input class="inp" type="search" id="vq" placeholder="Apple, Nvidia, Sandisk…"></label>
+  </div>
+  <div class="vrow2">
+   <div class="seg" role="group" aria-label="Resultado" id="vr"><button type="button" data-r="all">Todas</button><button type="button" data-r="win">Con ganancia</button><button type="button" data-r="loss">Con pérdida</button></div>
+   <div class="seg" role="group" aria-label="Vista" id="vv"><button type="button" data-v="as">Por activo</button><button type="button" data-v="list">Una a una</button></div>
+  </div>
+  <div class="vsum" id="vsum"></div>
+  <div class="wl" id="vwl"></div>
+  <div id="vlist"></div>
+ </div></div>
+</section>
+
+<!-- ================= CARTERA ================= -->
+<section data-view="cartera" hidden>
+ <div class="band"><div class="wrap">
+  <h2>Lo que tienes ahora</h2>
+  <p class="mut small" style="margin-top:6px;max-width:72ch">El precio medio es al que tendría que estar para no ganar ni perder. Los precios se actualizan solos cada hora (Yahoo Finance). Si algo no tiene precio, escribe su valor a mano.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><span id="cpxb"></span><span class="small mut" id="cpxs"></span></div>
+  <p class="pxmsg" style="margin-top:6px"></p>
+  <div class="scroll" style="margin-top:10px"><table class="stack" id="tc"><thead><tr><th class="l">Activo</th><th>Cantidad</th><th>Precio medio</th><th>Invertido</th><th>Valor</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>
+  <div class="small" id="csum" style="display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:12px"></div>
+  <div id="cmiss" style="margin-top:16px"></div>
+ </div></div>
+</section>
+
+<!-- ================= RENTA ================= -->
+<style>
+.rhead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;margin-top:14px}
+.rbig{background:var(--ink);color:var(--bg);border-radius:18px;padding:18px 22px}
+.rbig b{display:block;font:600 clamp(30px,4vw,44px)/1.05 Outfit,Inter,sans-serif;margin:4px 0}
+.rbig span{opacity:.8;font-size:14px}
+.rows{display:grid;gap:10px;margin-top:14px}
+.rw{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:28px minmax(0,1fr);gap:4px 12px}
+.ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.ic.y{background:var(--posbg);color:var(--pos)}.ic.a{background:var(--warnbg);color:var(--warn)}.ic.n{background:var(--negbg);color:var(--neg)}
+.rw h3{font-size:17px}
+.rw .wh{font-size:13px;color:var(--mut)}
+.rw .vals{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:6px}
+.rw .vals span{font-size:13px;color:var(--mut);display:block}
+.rw .vals b{font-size:18px}
+.rw .nt{font-size:14px;margin-top:6px}
+.rw details{margin-top:10px}
+.rw details>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 18px;border-radius:22px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);font-weight:600;font-size:15px}
+.rw details>summary::-webkit-details-marker{display:none}
+.rw details>summary::after{content:"›";font-size:20px;line-height:1;transition:transform .15s}
+.rw details[open]>summary{background:var(--card);color:var(--ink)}
+.rw details[open]>summary::after{transform:rotate(90deg)}
+.rw details>summary:hover{filter:brightness(1.15)}
+.rw details .scroll{margin-top:10px}
+.rw>*:not(.ic){grid-column:2}
+.cmp td.ok{color:var(--pos);font-weight:600}.cmp td.ko{color:var(--warn);font-weight:600}
+.sim{display:grid;gap:0;margin-top:10px}
+.sim label{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:2px 12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;align-items:start}
+.sim input[type=checkbox]{width:22px;height:22px;margin-top:2px;accent-color:var(--pos)}
+.sim .x{font-size:13px;color:var(--mut)}
+.sim .val{width:7.5em;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px;text-align:right;font-size:15px}
+.simres{position:sticky;bottom:0;background:var(--ink);color:var(--bg);border-radius:16px;padding:14px 18px;margin-top:12px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:center;justify-content:space-between}
+.simres b{font:600 22px/1.1 Outfit,Inter,sans-serif}
+.tips{display:grid;gap:10px;margin-top:12px;padding:0;list-style:none}
+.tips li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:12px;align-items:start}
+.tips li::before{content:"€";width:28px;height:28px;border-radius:50%;background:var(--posbg);color:var(--pos);display:grid;place-items:center;font-weight:700;font-size:14px}
+#idrop{display:block;border:2px dashed var(--line);border-radius:14px;padding:14px;text-align:center;cursor:pointer;background:var(--soft);font-size:14px}
+</style>
+<section data-view="renta" hidden>
+ <div class="band" style="background:var(--soft)"><div class="wrap">
+  <h2>Tu Renta</h2>
+  <div class="chips" id="rych" style="margin-top:12px"></div>
+  <div class="rhead">
+   <div class="rbig" id="rbig"></div>
+  </div>
+  <p class="tiny mut" style="margin-top:8px" id="rnote"></p>
+ </div></div>
+
+ <div class="band"><div class="wrap">
+  <h2>Qué poner en Renta Web</h2>
+  <p class="small mut" style="margin-top:4px"><span class="ic y" style="display:inline-grid;width:20px;height:20px;font-size:11px;vertical-align:-4px">✓</span> ya lo manda Trade Republic: comprueba · <span class="ic n" style="display:inline-grid;width:20px;height:20px;font-size:11px;vertical-align:-4px">!</span> lo manda pero a veces mal: revisa · <span class="ic a" style="display:inline-grid;width:20px;height:20px;font-size:11px;vertical-align:-4px">+</span> lo pones tú. Casillas de la Renta 2025.</p>
+  <div class="rows" id="rrows"></div>
+ </div></div>
+
+ <div class="band" style="background:var(--soft)"><div class="wrap two">
+  <div>
+   <h2>Tu informe fiscal</h2>
+   <p class="small mut" style="margin:4px 0 12px">Súbelo (PDF de la app: Perfil → Impuestos) y lo comparo con tus movimientos.</p>
+   <label id="idrop" for="ifile"><b>Subir informe fiscal (PDF)</b> <span class="mut">o arrástralo aquí</span><input type="file" id="ifile" accept="application/pdf,.pdf" hidden></label>
+   <div id="imsg" aria-live="polite" style="margin-top:10px"></div>
+   <div id="icmp"></div>
+  </div>
+  <div>
+   <h2>Lo que ya te han quitado</h2>
+   <div id="rret" style="margin-top:8px"></div>
+  </div>
+ </div></div>
+
+ <div class="band" id="rsave"><div class="wrap">
+  <h2>Cómo pagar menos</h2>
+  <div id="rsv"></div>
+  <p class="tiny mut" style="margin-top:16px">Orientativo, calculado solo con lo de Trade Republic. No soy asesor fiscal ni financiero: vender o no una inversión es decisión tuya.</p>
+ </div></div>
+</section>
+
+<!-- ================= ACTUALIZAR ================= -->
+<style>
+#drop{display:block;border:2px dashed var(--line);border-radius:20px;padding:clamp(24px,5vw,44px);text-align:center;background:var(--soft);cursor:pointer;transition:border-color .15s,background .15s}
+#drop.on{border-color:var(--acc);background:var(--warnbg)}
+#drop b{font:600 21px/1.2 Outfit,Inter,sans-serif;display:block;margin-bottom:6px}
+.how{counter-reset:h;display:grid;gap:10px;margin-top:12px;padding:0;list-style:none}
+.how li{position:relative;padding-left:40px}
+.how li::before{counter-increment:h;content:counter(h);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:14px;font-weight:600}
+</style>
+<section data-view="actualizar" hidden>
+ <div class="band" id="welcome" hidden style="background:var(--sky);color:var(--skyink)"><div class="wrap"><h1 style="font-size:clamp(30px,4vw,46px)">Mi Trade Republic</h1><p style="margin-top:8px;max-width:60ch">Sube el CSV de movimientos de Trade Republic y verás al momento lo que has ganado y perdido, tus ventas, tu cartera y tu Renta. Todo se queda en tu navegador.</p></div></div>
+ <div class="band"><div class="wrap two">
+  <div>
+   <h2>Sube tus archivos</h2>
+   <p class="mut" style="margin:6px 0 16px">El CSV de movimientos actualiza todo. El informe fiscal (PDF) se usa en la Renta para comprobar cifras. Puedes soltar varios a la vez.</p>
+   <label id="drop" for="file"><b>Arrastra aquí el CSV o el PDF</b><span class="mut">o pulsa para elegirlos</span><input type="file" id="file" accept=".csv,text/csv,.pdf,application/pdf" multiple hidden></label>
+   <div id="umsg" aria-live="polite" style="margin-top:12px"></div>
+   <div class="card" style="margin-top:16px">
+    <b>Datos cargados</b>
+    <p class="small" id="dinfo" style="margin-top:4px"></p>
+    <p class="small mut" style="margin-top:8px">Todo se lee en tu navegador: no se envía a ningún sitio. Se guarda solo aquí y sin tus pagos con tarjeta.</p>
+    <button class="btn small" id="reset" type="button" style="margin-top:12px">Borrar mis datos de este navegador</button>
+   </div>
+  </div>
+  <div>
+   <h2>Cómo descargar el CSV</h2>
+   <ol class="how">
+    <li>En la web de Trade Republic, pulsa tu inicial arriba a la derecha.</li>
+    <li><b>Certificados y Extractos</b> → <b>Exportación de transacciones</b>.</li>
+    <li><b>Principio del período</b>: pulsa el año, elige 2019 → enero → día 1 → <b>Siguiente</b>.</li>
+    <li>Deja <b>Fin del período: Hoy</b> y pulsa <b>Crear</b>. Se descarga <i>transactions_…csv</i>.</li>
+    <li>Suéltalo a la izquierda.</li>
+   </ol>
+   <p class="small mut" style="margin-top:12px">El informe fiscal está en la app: Perfil → Impuestos (sale hacia abril o mayo de cada año).</p>
+   <div class="note small" style="margin-top:14px" id="unk" hidden></div>
+  </div>
+ </div></div>
+</section>
+</main>
+
+<footer class="band" style="border-top:1px solid var(--line)"><div class="wrap tiny mut">Con tu exportación oficial de Trade Republic. Coste de lo vendido por FIFO, comisiones incluidas. Orientativo: no es asesoramiento fiscal.</div></footer>
+
+<script>/* Motor de cálculo: CSV de Trade Republic -> operaciones, resultados e información fiscal.
+   Todo ocurre en el navegador; no hay red. */
+var TRW = (function () {
+  'use strict';
+  var NEED = ['datetime', 'date', 'category', 'type', 'name', 'symbol', 'shares', 'price', 'amount', 'fee', 'tax'];
+
+  function parseCSV(s) {
+    var out = [], row = [], f = '', q = false, i, c;
+    if (s.charCodeAt(0) === 0xFEFF) s = s.slice(1);
+    var sep = ',';
+    var nl = s.indexOf('\n'), first = nl < 0 ? s : s.slice(0, nl);
+    if ((first.match(/;/g) || []).length > (first.match(/,/g) || []).length) sep = ';';
+    for (i = 0; i < s.length; i++) {
+      c = s[i];
+      if (q) {
+        if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; }
+        else f += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { row.push(f); f = ''; }
+      else if (c === '\n') { row.push(f); out.push(row); row = []; f = ''; }
+      else if (c !== '\r') f += c;
+    }
+    if (f !== '' || row.length) { row.push(f); out.push(row); }
+    return out;
+  }
+
+  var num = function (x) { if (x === undefined || x === null || x === '') return 0; var v = parseFloat(String(x).replace(',', '.')); return isNaN(v) ? 0 : v; };
+  var EXTERNAL = /^(CUSTOMER_|TRANSFER_)/;
+
+  /* Convierte el texto del CSV en filas compactas, sin pagos con tarjeta ni datos de contrapartes */
+  function rowsFromCSV(text) {
+    var t = parseCSV(text);
+    if (!t.length) throw new Error('El archivo está vacío.');
+    var H = t[0].map(function (h) { return h.trim().toLowerCase(); });
+    var miss = NEED.filter(function (h) { return H.indexOf(h) < 0; });
+    if (miss.length) throw new Error('Este archivo no parece la exportación de transacciones de Trade Republic (faltan columnas: ' + miss.join(', ') + ').');
+    var ix = {}; H.forEach(function (h, i) { ix[h] = i; });
+    var g = function (r, k) { var i = ix[k]; return i === undefined ? '' : (r[i] || '').trim(); };
+    var out = [];
+    for (var j = 1; j < t.length; j++) {
+      var r = t[j]; if (r.length < 5) continue;
+      var typ = g(r, 'type'), cat = g(r, 'category');
+      if (/^CARD_TRANSACTION/.test(typ)) continue;
+      var ext = cat === 'CASH' && EXTERNAL.test(typ);
+      var o = { id: g(r, 'transaction_id'), dt: g(r, 'datetime'), d: g(r, 'date'), c: cat, t: typ,
+        a: num(g(r, 'amount')), f: num(g(r, 'fee')), x: num(g(r, 'tax')) };
+      if (!o.d && o.dt) o.d = o.dt.slice(0, 10);
+      if (!ext) {
+        o.k = g(r, 'asset_class'); o.n = g(r, 'name'); o.i = g(r, 'symbol');
+        o.s = num(g(r, 'shares')); o.p = num(g(r, 'price')); o.oc = g(r, 'original_currency');
+        o.hasA = g(r, 'amount') !== '';
+        var ds = g(r, 'description');
+        if (/ auf /.test(ds)) o.ds = ds.slice(0, 140);
+      }
+      out.push(o);
+    }
+    if (!out.length) throw new Error('No he encontrado movimientos de inversión en el archivo.');
+    return out;
+  }
+
+  var keyOf = function (r) { return r.id || [r.dt, r.t, r.i || '', r.a, r.s || 0].join('|'); };
+
+  /* Une datos guardados con un archivo nuevo (sin duplicar). Las filas añadidas a mano (r.synthetic) desaparecen
+     en cuanto el archivo nuevo trae datos posteriores a ellas. */
+  function merge(oldRows, newRows) {
+    var lastNew = newRows.reduce(function (m, r) { return r.d > m ? r.d : m; }, '');
+    var map = new Map();
+    oldRows.forEach(function (r) {
+      if (r.synthetic && (lastNew > r.d || newRows.some(function (n) { return n.t === r.t && n.i === r.i && n.d === r.d; }))) return;
+      map.set(keyOf(r), r);
+    });
+    var added = 0;
+    newRows.forEach(function (r) { var k = keyOf(r); if (!map.has(k)) added++; map.set(k, r); });
+    var rows = Array.from(map.values()).sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; });
+    return { rows: rows, added: added };
+  }
+
+  var KIND = { STOCK: 'acc', FUND: 'etf', ETF: 'etf', DERIVATIVE: 'der', CRYPTO: 'cri', BOND: 'bono' };
+  var INCOME = { DIVIDEND: 'div', DISTRIBUTION: 'div', INTEREST_PAYMENT: 'int', BENEFITS_SAVEBACK: 'sav',
+    STOCKPERK: 'pre', REFERRAL: 'pre', BONUS: 'pre', COUPON_PAYMENT: 'int', COUPON: 'int' };
+  var FOREIGN = { US: 0.15, CA: 0.15, NL: 0.15, DE: 0.26375, FR: 0.128, CH: 0.35, IT: 0.26, PT: 0.25, BE: 0.30, DK: 0.27, NO: 0.25, SE: 0.30, FI: 0.35, AT: 0.275, AU: 0.15, JP: 0.15, GB: 0, IE: 0, LU: 0, ES: 0 };
+
+  function addMonths(d, m) {
+    var p = d.split('-').map(Number), y = p[0], mo = p[1] - 1 + m, day = p[2];
+    y += Math.floor(mo / 12); mo = ((mo % 12) + 12) % 12;
+    var last = new Date(Date.UTC(y, mo + 1, 0)).getUTCDate();
+    return y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(Math.min(day, last)).padStart(2, '0');
+  }
+
+  var PRETTY = { SERVICENOW: 'ServiceNow', COREWEAVE: 'CoreWeave', NVIDIA: 'NVIDIA', IREN: 'IREN', AMD: 'AMD', SANDISK: 'Sandisk', TESLA: 'Tesla', APPLE: 'Apple' };
+  function cleanUnderlying(s) {
+    s = s.split(/\s{2,}| DL[ -]/)[0].replace(/\b(INC|CORP|LTD|PLC|CL\.?A|CL\.?B|SE|AG|NV|SA|GRP|GROUP|HLDGS|HOLDINGS|CO|TECHN|TECH|A)\.?\s*$/i, '').trim();
+    s = s.replace(/\b(INC|CORP|LTD|PLC|CL\.?A|CL\.?B|GRP|TECHN|TECH)\.?(?=\s|$)/gi, '').replace(/\s+/g, ' ').trim();
+    return s.split(' ').map(function (w) {
+      var W = w.toUpperCase();
+      if (PRETTY[W]) return PRETTY[W];
+      if (w.length <= 3 && /^[A-Z]+$/.test(w)) return w;
+      return w.charAt(0) + w.slice(1).toLowerCase();
+    }).join(' ');
+  }
+  function derivInfo(name, ds) {
+    var info = { prod: 'Derivado', dir: '', lev: '', level: '', und: '' };
+    var m = ds && ds.match(/(?:Buy|Sell) trade \S+ (.+?) auf (.+?)(?:, quantity|$)/);
+    if (m) {
+      var p = m[1];
+      info.prod = /Faktor/i.test(p) ? 'Factor' : /Turbo|Mini Future|Knock/i.test(p) ? 'Turbo' : /Optionsschein/i.test(p) ? 'Warrant' : p;
+      info.und = cleanUnderlying(m[2]);
+    }
+    var n = name || '';
+    var d = n.match(/^(Long|Short|Call|Put)\b/i); if (d) info.dir = d[1][0].toUpperCase() + d[1].slice(1).toLowerCase();
+    var lv = n.match(/Faktor Optionsschein (\d+)|(\d+)x/i); if (lv) info.lev = (lv[1] || lv[2]) + 'x';
+    var lvl = n.match(/(\d[\d.]*,\d+|\d+)\s*\$|(\d[\d.]*,\d+|\d+)\s*€/); if (lvl && info.prod !== 'Factor') info.level = lvl[0];
+    if (!m && /Multi|x /.test(n)) info.prod = 'Factor';
+    return info;
+  }
+  function derivLabel(di) {
+    var s = (di.prod === 'Derivado' ? 'Derivado' : di.prod) + (di.dir ? ' ' + di.dir : '') + (di.lev ? ' ' + di.lev : '');
+    if (di.und) s += ' sobre ' + di.und;
+    return s;
+  }
+
+  function core(rows, tags) {
+    var A = {}, lots = {}, buys = {}, tilg = {}, mat = {}, pendFee = {};
+    var sales = [], income = [], fees = [], unknown = {}, taxAdj = [], rels = [];
+    rows.forEach(function (r) {
+      if (r.t === 'TILG') tilg[r.i] = (tilg[r.i] || 0) + r.a;
+      if (r.c === 'CASH' && r.t === 'FINAL_MATURITY') mat[r.i] = (mat[r.i] || 0) + r.a;
+    });
+    function asset(r) {
+      var i = r.i;
+      if (!A[i]) A[i] = { i: i, n: r.n || i, k: KIND[(r.k || '').toUpperCase()] || (r.k ? 'otro' : 'acc'), ops: [], ds: '' };
+      var a = A[i];
+      if (r.n) a.n = r.n;
+      if (r.k && KIND[r.k.toUpperCase()]) a.k = KIND[r.k.toUpperCase()];
+      if (r.ds && !a.ds) a.ds = r.ds;
+      return a;
+    }
+    function addLot(i, r, q, cost, fee, free) {
+      var B = (buys[i] = buys[i] || []), idx = B.length;
+      B.push({ dt: r.dt, d: r.d, q: q, idx: idx });
+      var t = tags[i] && tags[i][idx] || 0;
+      (lots[i] = lots[i] || []).push({ q: q, c: cost, f: fee, d: r.d, free: free, idx: idx, tag: t });
+    }
+    function consume(i, q, d) {
+      var L = lots[i] || [], cg = 0, cf = 0, first = null, last = null, free = false, left = q, rel = 0;
+      while (left > 1e-9 && L.length) {
+        var l = L[0], take = Math.min(left, l.q), fr = take / l.q;
+        cg += l.c * fr; cf += l.f * fr; first = first || l.d; last = l.d; free = free || l.free;
+        if (l.tag) { rel += l.tag * fr; l.tag -= l.tag * fr; }
+        l.q -= take; l.c -= l.c * fr; l.f -= l.f * fr; left -= take;
+        if (l.q <= 1e-9) L.shift();
+      }
+      if (rel) rels.push({ d: d, i: i, v: rel });
+      return { cg: cg, cf: cf, first: first, last: last, free: free, miss: left > 1e-6 ? left : 0 };
+    }
+    var held = function (i) { return (lots[i] || []).reduce(function (s, l) { return s + l.q; }, 0); };
+
+    rows.forEach(function (r) {
+      var c = r.c, t = r.t, i = r.i;
+      if (c === 'TRADING' && t === 'BUY') {
+        var a = asset(r), gross = (r.hasA === false || (!r.a && r.p)) ? r.s * r.p : -r.a, fee = -r.f + (pendFee[i] || 0);
+        pendFee[i] = 0;
+        addLot(i, r, r.s, gross, fee, false);
+        a.ops.push({ d: r.d, k: 'buy', q: r.s, p: r.s ? gross / r.s : 0, v: gross, fe: fee, x: !!r.synthetic });
+      } else if ((c === 'TRADING' && t === 'SELL') || (c === 'CORPORATE_ACTION' && /^(WARRANT_EXERCISE|FINAL_MATURITY|KNOCK_OUT|EXPIRY)$/.test(t))) {
+        var a2 = asset(r), q = Math.abs(r.s), auto = c !== 'TRADING';
+        if (!q) return;
+        var cs = consume(i, q, r.d);
+        var proceeds = auto ? (t === 'FINAL_MATURITY' ? (mat[i] || 0) : (tilg[i] || 0)) : r.a;
+        var sfee = auto ? 0 : -r.f;
+        var res = proceeds - sfee - cs.cg - cs.cf;
+        sales.push({ d: r.d, dt: r.dt, i: i, q: q, pb: cs.cg / q, ps: proceeds / q, cost: cs.cg + cs.cf, buyFee: cs.cf,
+          proc: proceeds - sfee, gross: proceeds, sellFee: sfee, r: res, b0: cs.first, b1: cs.last, free: cs.free,
+          miss: cs.miss, auto: auto, tx: r.x,
+          rem: (lots[i] || []).map(function (l) { return { idx: l.idx, q: l.q, d: l.d }; }) });
+        if (r.x) taxAdj.push({ d: r.d, v: r.x, i: i, src: 'venta' });
+        a2.ops.push({ d: r.d, k: auto ? 'ko' : 'sell', q: q, p: proceeds / q, v: proceeds, fe: sfee, r: res });
+      } else if (c === 'CORPORATE_ACTION' && t === 'SPLIT') {
+        var tot = held(i);
+        if (tot > 0) (lots[i] || []).forEach(function (l) { l.q *= (tot + r.s) / tot; });
+        asset(r).ops.push({ d: r.d, k: 'split', q: r.s });
+      } else if (c === 'CORPORATE_ACTION' && /^(SPIN_OFF|STOCK_DIVIDEND|BONUS_SHARES)$/.test(t)) {
+        if (r.s > 0) addLot(i, r, r.s, 0, 0, true);
+        asset(r).ops.push({ d: r.d, k: 'spin', q: r.s });
+      } else if (c === 'DELIVERY' && t === 'MIGRATION') {
+        /* traslado interno: sale y vuelve a entrar */
+      } else if (c === 'DELIVERY' && r.s) {
+        if (r.s > 0) { addLot(i, r, r.s, r.p ? r.s * r.p : 0, 0, !r.p); asset(r).ops.push({ d: r.d, k: 'in', q: r.s }); }
+        else { consume(i, -r.s, r.d); asset(r).ops.push({ d: r.d, k: 'out', q: -r.s }); }
+      } else if (c === 'CASH' && INCOME[t]) {
+        income.push({ d: r.d, g: INCOME[t], t: t, v: r.a, tx: r.x, i: i || '', oc: r.oc || '' });
+        if (i && INCOME[t] === 'div') asset(r);
+      } else if (c === 'CASH' && t === 'IPO_SUBSCRIPTION') {
+        if (r.f) pendFee[i] = (pendFee[i] || 0) - r.f;
+      } else if (c === 'CASH' && /^(TILG|GIFT|FINAL_MATURITY)$/.test(t)) {
+        /* ya contado */
+      } else if (c === 'CASH' && EXTERNAL.test(t)) {
+        if (r.f) fees.push({ d: r.d, v: r.f, t: 'Comisión de ingreso' });
+      } else if (c === 'CASH' && /FEE/.test(t)) {
+        fees.push({ d: r.d, v: r.a + r.f, t: 'Comisión de Trade Republic' });
+      } else if (c === 'CASH' && /TAX/.test(t)) {
+        taxAdj.push({ d: r.d, v: r.a + r.x, i: i || '', src: 'ajuste' });
+      } else {
+        unknown[c + '/' + t] = (unknown[c + '/' + t] || 0) + 1;
+      }
+    });
+    return { A: A, lots: lots, buys: buys, sales: sales, income: income, fees: fees, taxAdj: taxAdj, unknown: unknown, rels: rels };
+  }
+
+  function compute(rows) {
+    rows = rows.slice().sort(function (a, b) { return a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0; });
+    var P = core(rows, {});
+    // Regla de los dos meses: pérdidas con recompra de los mismos valores en los 2 meses anteriores o posteriores.
+    var tags = {};
+    P.sales.forEach(function (s) {
+      var k = P.A[s.i].k;
+      if (s.r >= 0 || k === 'cri') return;
+      var lo = addMonths(s.d, -2), hi = addMonths(s.d, 2), want = s.q, per = s.r / s.q, def = 0;
+      var cand = s.rem.filter(function (l) { return l.d >= lo; }).map(function (l) { return { idx: l.idx, q: l.q }; })
+        .concat((P.buys[s.i] || []).filter(function (b) { return b.dt > s.dt && b.d <= hi; }).map(function (b) { return { idx: b.idx, q: b.q }; }));
+      cand.forEach(function (cnd) {
+        if (want <= 1e-9) return;
+        var take = Math.min(want, cnd.q); want -= take; def += per * take;
+        var T = (tags[s.i] = tags[s.i] || {}); T[cnd.idx] = (T[cnd.idx] || 0) + per * take;
+      });
+      if (def) s.def = def;
+    });
+    var R = Object.keys(tags).length ? core(rows, tags) : P;
+    R.sales.forEach(function (s, j) { if (P.sales[j].def) s.def = P.sales[j].def; s.k = R.A[s.i].k; delete s.rem; });
+    // Retenciones de dividendos: separar lo retenido fuera (en origen) de lo retenido en España
+    R.income.forEach(function (x) {
+      if (x.g === 'div') {
+        var cc = (x.i || '').slice(0, 2), rate = FOREIGN[cc] !== undefined ? FOREIGN[cc] : 0.15;
+        var paid = -x.tx, foreign = paid <= x.v * rate + 0.015 ? paid : Math.min(paid, Math.round(x.v * rate * 100) / 100);
+        x.foreign = Math.max(0, foreign); x.es = Math.max(0, paid - x.foreign);
+      } else { x.foreign = 0; x.es = -x.tx; }
+    });
+    R.migr = R.income.filter(function (x) { return x.es > 0.005 && (x.g === 'int' || x.g === 'div'); }).reduce(function (m, x) { return !m || x.d < m ? x.d : m; }, '');
+    // Posiciones abiertas y pérdidas aún aplazadas
+    Object.keys(R.lots).forEach(function (i) {
+      var L = R.lots[i], q = L.reduce(function (s, l) { return s + l.q; }, 0);
+      if (q > 1e-6 && R.A[i]) {
+        var a = R.A[i]; a.q = q; a.cost = L.reduce(function (s, l) { return s + l.c + l.f; }, 0);
+        a.free = L.some(function (l) { return l.free; }); a.deferred = L.reduce(function (s, l) { return s + (l.tag || 0); }, 0);
+      }
+    });
+    Object.values(R.A).forEach(function (a) { if (a.k === 'der') { a.di = derivInfo(a.n, a.ds); a.label = derivLabel(a.di); } });
+    var last = rows.reduce(function (m, r) { return r.d > m ? r.d : m; }, ''), first = rows.reduce(function (m, r) { return !m || r.d < m ? r.d : m; }, '');
+    R.first = first; R.last = last; R.n = rows.length; R.synthetic = rows.filter(function (r) { return r.synthetic; });
+    delete R.lots; delete R.buys;
+    return R;
+  }
+
+  /* Tramos de la base del ahorro (2025-2026) */
+  function cuotaAhorro(b) {
+    var T = [[6000, .19], [50000, .21], [200000, .23], [300000, .27], [Infinity, .30]], prev = 0, s = 0;
+    for (var k = 0; k < T.length && b > prev; k++) { s += (Math.min(b, T[k][0]) - prev) * T[k][1]; prev = T[k][0]; }
+    return s;
+  }
+
+  /* Impuesto del ahorro de un año dado su saldo de ventas (gp), rendimientos y pérdidas pendientes de años anteriores */
+  function calcYear(y, gpComp, carryIn) {
+    var carry = carryIn.map(function (c) { return { y: c.y, v: c.v }; });
+    var gp = gpComp, rcm = y.rcm, usedPrev = 0, compRcm = 0, newCarry = 0;
+    if (gp < 0) { compRcm = Math.min(-gp, Math.max(0, rcm) * 0.25); rcm -= compRcm; newCarry = -gp - compRcm; gp = 0; }
+    else carry.forEach(function (c) { var u = Math.min(c.v, gp); c.v -= u; gp -= u; usedPrev += u; });
+    if (gp === 0 && rcm > 0) {
+      var room = Math.max(0, y.rcm) * 0.25 - compRcm;
+      carry.forEach(function (c) { if (room <= 0) return; var u = Math.min(c.v, room); c.v -= u; rcm -= u; room -= u; usedPrev += u; });
+    }
+    var base = Math.max(0, gp) + Math.max(0, rcm), cuota = cuotaAhorro(base);
+    var ddi = Math.min(y.divFor, y.div * 0.19), ret = y.intEs + y.divEs + y.savEs + Math.max(0, -y.taxAdj);
+    var out = carry.filter(function (c) { return c.v > 0.005; });
+    if (newCarry > 0.005) out.push({ y: +y.y, v: newCarry });
+    return { base: base, cuota: cuota, ddi: ddi, ret: ret, toPay: cuota - ddi - ret, compRcm: compRcm, newCarry: newCarry, usedPrev: usedPrev, carryOut: out,
+      pending: out.reduce(function (t, c) { return t + c.v; }, 0) };
+  }
+
+  /* Resumen fiscal por año, con compensaciones y pérdidas pendientes de años anteriores (4 años) */
+  function taxYears(R) {
+    var years = {};
+    var Y = function (y) { return years[y] || (years[y] = { y: y, gp: { acc: [], etf: [], der: [], cri: [], otro: [] }, div: 0, divEs: 0, divFor: 0, int: 0, intEs: 0, sav: 0, savEs: 0, pre: 0, preEs: 0, rel: 0, defd: 0, defList: [], taxAdj: 0 }); };
+    R.sales.forEach(function (s) {
+      var y = Y(s.d.slice(0, 4)), k = s.k === 'bono' ? 'otro' : (y.gp[s.k] ? s.k : 'otro');
+      y.gp[k].push(s);
+      if (s.def) { y.defd += s.def; y.defList.push(s); }
+    });
+    R.rels.forEach(function (x) { Y(x.d.slice(0, 4)).rel += x.v; });
+    R.income.forEach(function (x) {
+      var y = Y(x.d.slice(0, 4));
+      if (x.g === 'div') { y.div += x.v; y.divEs += x.es; y.divFor += x.foreign; }
+      else if (x.g === 'int') { y.int += x.v; y.intEs += x.es; }
+      else if (x.g === 'sav') { y.sav += x.v; y.savEs += x.es; }
+      else { y.pre += x.v; y.preEs += x.es; }
+    });
+    R.taxAdj.forEach(function (t) { Y(t.d.slice(0, 4)).taxAdj += t.v; });
+    var carry = [];
+    Object.keys(years).sort().forEach(function (k) {
+      var y = years[k], yr = +k;
+      var sum = function (L) { return L.reduce(function (s, o) { return s + o.r; }, 0); };
+      y.gpTotal = 0; Object.keys(y.gp).forEach(function (g) { if (Array.isArray(y.gp[g])) { y.gp[g + 'Sum'] = sum(y.gp[g]); y.gpTotal += y.gp[g + 'Sum']; } });
+      y.gpComp = y.gpTotal - y.defd + y.rel;
+      y.rcm = y.div + y.int + y.sav;
+      y.carryIn = carry.filter(function (c) { return yr - c.y <= 4 && c.v > 0.005; });
+      var c = calcYear(y, y.gpComp, y.carryIn);
+      Object.keys(c).forEach(function (kk) { if (kk !== 'carryOut') y[kk] = c[kk]; });
+      carry = c.carryOut;
+    });
+    return years;
+  }
+
+  /* Informe fiscal de Trade Republic (PDF): se reconstruyen líneas a partir de los trozos de texto */
+  function linesFromItems(items) {
+    var pages = {};
+    items.forEach(function (it) { if (!it.str || !it.str.trim()) return; (pages[it.p] = pages[it.p] || []).push(it); });
+    var out = [];
+    Object.keys(pages).map(Number).sort(function (a, b) { return a - b; }).forEach(function (p) {
+      var L = pages[p].sort(function (a, b) { return b.y - a.y || a.x - b.x; }), rows = [];
+      L.forEach(function (it) {
+        var r = rows.find(function (r) { return Math.abs(r.y - it.y) < 2.5; });
+        if (!r) { r = { y: it.y, its: [] }; rows.push(r); }
+        r.its.push(it);
+      });
+      rows.sort(function (a, b) { return b.y - a.y; }).forEach(function (r) {
+        r.its.sort(function (a, b) { return a.x - b.x; });
+        var s = '', end = null;
+        r.its.forEach(function (it) { if (end !== null) s += (it.x - end > 6 ? '   ' : (it.x - end > 0.8 ? ' ' : '')); s += it.str; end = it.x + (it.w || it.str.length * 4); });
+        out.push(s.replace(/\s+$/, ''));
+      });
+    });
+    return out;
+  }
+  var esNum = function (t) { return parseFloat(t.replace(/\./g, '').replace(',', '.')); };
+  function parseInforme(lines) {
+    var txt = lines.join('\n');
+    if (!/Trade Republic|TRADE REPUBLIC/.test(txt)) throw new Error('No parece un documento de Trade Republic.');
+    var pm = txt.match(/Per[ií]odo:?\s*(\d{2})\.(\d{2})\.(\d{4})\s*-\s*(\d{2})\.(\d{2})\.(\d{4})/);
+    if (!pm) throw new Error('No encuentro el periodo del informe (Período: dd.mm.aaaa - dd.mm.aaaa).');
+    var from = pm[3] + '-' + pm[2] + '-' + pm[1], to = pm[6] + '-' + pm[5] + '-' + pm[4];
+    var start = -1;
+    lines.forEach(function (l, i) { if (start < 0 && /^\s*(VIII\.\s*)?Modelo 100\s*$/.test(l) && i > 0) start = i; });
+    if (start < 0) lines.forEach(function (l, i) { if (start < 0 && /Modelo 100/.test(l) && /Casilla/.test(lines[i + 1] || '') ) start = i; });
+    var items = [], pend = '';
+    for (var i = start < 0 ? 0 : start + 1; i < lines.length; i++) {
+      var l = lines[i];
+      if (start >= 0 && (/^\s*(IX|X|XI)\.\s/.test(l) || /Modelo 714|Descargo de responsabilidad/.test(l))) break;
+      if (/^\s*(Report ID|Clientela|Per[ií]odo|Divisa|Descripci[oó]n\s+Casilla|Página)/.test(l)) { pend = ''; continue; }
+      var m = l.match(/^\s*(.*?)\s+(\d{1,4})\s+(?:[^\d\s-][^\s]*\s+)?(-?[\d.]*\d,\d+)\s*$/);
+      if (m) {
+        var desc = (pend + ' ' + m[1]).trim().replace(/\s+/g, ' ');
+        if (desc.length > 3) items.push({ desc: desc, cas: +m[2], v: esNum(m[3]) });
+        pend = '';
+      } else if (start >= 0 && l.trim() && !/\d,\d/.test(l)) pend = (pend + ' ' + l.trim()).slice(-200);
+    }
+    if (!items.length) throw new Error('No he encontrado la parte «Modelo 100» con casillas e importes en este PDF.');
+    return { from: from, to: to, year: from.slice(0, 4), items: items };
+  }
+
+  /* Cifras propias para un rango de fechas, agrupadas como en el informe */
+  function figuresFor(R, from, to) {
+    var inR = function (d) { return d >= from && d <= to; };
+    var f = { int: 0, div: 0, sav: 0, accG: 0, accP: 0, etf: 0, der: 0, cri: 0, otro: 0 };
+    R.income.filter(function (x) { return inR(x.d); }).forEach(function (x) { if (f[x.g] !== undefined) f[x.g] += x.v; });
+    R.sales.filter(function (s) { return inR(s.d); }).forEach(function (s) {
+      if (s.k === 'acc') { if (s.r >= 0) f.accG += s.r; else f.accP += s.r; }
+      else if (f[s.k] !== undefined) f[s.k] += s.r; else f.otro += s.r;
+    });
+    return f;
+  }
+
+  return { rowsFromCSV: rowsFromCSV, merge: merge, compute: compute, taxYears: taxYears, calcYear: calcYear, cuotaAhorro: cuotaAhorro, derivInfo: derivInfo, linesFromItems: linesFromItems, parseInforme: parseInforme, figuresFor: figuresFor, addMonths: addMonths };
+})();
+if (typeof module !== 'undefined') module.exports = TRW;
+</script>
+<script type="application/json" id="seed">[]</script>
+<script type="application/json" id="snap">{"label": "", "short": "", "pos": {}}</script>
+<script>
+{
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(k); } catch (e) {} } };
+const NF = d => { try { return new Intl.NumberFormat('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d, useGrouping:'always'}); } catch (e) { return new Intl.NumberFormat('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d}); } };
+const nf2 = NF(2), nf0 = NF(0), nf1 = NF(1), nf6 = NF(6), nf4 = NF(4);
+const eur = (x, sign) => (sign && x > 0.004 ? '+' : (x < -0.004 ? '−' : '')) + nf2.format(Math.abs(x)) + ' €';
+const eur0 = (x, sign) => (sign && x > 0.5 ? '+' : (x < -0.5 ? '−' : '')) + nf0.format(Math.abs(x)) + ' €';
+const plain = x => nf2.format(Math.round(x * 100) / 100);
+const qty = x => nf6.format(x).replace(/0+$/, '').replace(/,$/, '');
+const price = x => (x >= 1 || x === 0 ? nf2.format(x) : nf4.format(x)) + ' €';
+const pct = x => (x > 0.0005 ? '+' : x < -0.0005 ? '−' : '') + nf1.format(Math.abs(x * 100)) + ' %';
+const cls = x => x > 0.004 ? 'pos' : x < -0.004 ? 'neg' : '';
+const MES = ['ene','feb','mar','abr','may','jun','jul','ago','sept','oct','nov','dic'];
+const MESL = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const fd = s => { if (!s) return ''; const [y, m, d] = s.split('-').map(Number); return `${d} ${MES[m-1]} ${y}`; };
+const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`; };
+const nowTxt = () => { const n = new Date(); return `${n.getDate()} ${MES[n.getMonth()]} ${n.getFullYear()}, ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`; };
+const KL = {acc:'Acción', etf:'ETF', der:'Derivado', cri:'Cripto', bono:'Bono', otro:'Otro'};
+const KLP = {all:'Todo', acc:'Acciones', etf:'ETFs', der:'Derivados (turbos, factor, warrants)', cri:'Cripto', bono:'Bonos', otro:'Otros'};
+const cp = v => `<button class="cp" type="button" data-copy="${plain(v)}" aria-label="Copiar ${plain(v)}">Copiar</button>`;
+
+const SEED = JSON.parse($('#seed').textContent), SNAP = JSON.parse($('#snap').textContent);
+let ROWS = store.get('trw-rows-v1', null) || SEED, meta = store.get('trw-meta-v1', {});
+let INF = store.get('trw-inf-v1', []);
+let R, TY;
+let P = store.get('trw-per-v2', {y:'all', m:'all', from:'', to:''});
+let V = store.get('trw-ven-v1', {k:'all', y:'all', m:'all', r:'all', v:'as'});
+const aName = a => a.label || a.n;
+
+function recompute() {
+  if (!ROWS.length) { R = null; TY = {}; return; }
+  R = TRW.compute(ROWS); TY = TRW.taxYears(R);
+  const ys = new Set(); R.sales.forEach(s => ys.add(s.d.slice(0,4))); R.income.forEach(x => ys.add(x.d.slice(0,4)));
+  R.years = [...ys].sort().reverse();
+  if (P.y !== 'all' && !R.years.includes(P.y)) P = {y:'all', m:'all', from:'', to:''};
+}
+function agg(match) {
+  const S = R.sales.filter(s => match(s.d)), I = R.income.filter(x => match(x.d)), Fe = R.fees.filter(x => match(x.d)), T = R.taxAdj.filter(x => match(x.d));
+  const o = {S, I, win:0, loss:0, nw:0, nl:0, k:{acc:0, etf:0, der:0, cri:0, otro:0, bono:0}, g:{div:0, int:0, sav:0, pre:0}, tax:0, fees:0};
+  S.forEach(s => { o.k[s.k] = (o.k[s.k] || 0) + s.r; if (s.r >= 0) { o.win += s.r; o.nw++; } else { o.loss += s.r; o.nl++; } });
+  I.forEach(x => { o.g[x.g] += x.v; o.win += x.v; o.tax += x.tx; });
+  T.forEach(x => o.tax += x.v); Fe.forEach(x => o.fees += x.v);
+  o.net = o.win + o.loss + o.tax + o.fees;
+  return o;
+}
+
+// ================= RESUMEN =================
+function snapValue() { let t = 0, ok = true; Object.values(R.A).filter(a => a.q).forEach(a => { const s = SNAP.pos[a.i]; if (s && Math.abs(s.q - a.q) < 1e-5) t += s.v; else ok = false; }); return ok ? t : null; }
+let LP = [];
+function renderHero() {
+  const o = agg(() => true);
+  $('#hkick').textContent = 'Desde ' + MESL[+R.first.slice(5,7)-1] + ' de ' + R.first.slice(0,4) + ' · dinero ya cobrado';
+  $('#hnum').textContent = (o.net >= 0 ? 'Has ganado ' : 'Has perdido ') + eur(Math.abs(o.net));
+  $('#hw').textContent = eur(o.win, 1); $('#hl').textContent = eur(o.loss, 1); $('#ht').textContent = eur(o.tax + o.fees, 1);
+  const open = Object.values(R.A).filter(a => a.q), inv = open.reduce((s, a) => s + a.cost, 0);
+  $('#pinv').textContent = eur(inv);
+  const pr = open.map(a => ({a, pv: posValue(a)})), known = pr.filter(x => x.pv), unk = pr.filter(x => !x.pv);
+  $('#pxs').textContent = pxStatus();
+  if (known.length) {
+    const u = known.reduce((t, x) => t + x.pv.v - x.a.cost, 0);
+    $('#pres').innerHTML = `<span class="${cls(u)}">${esc(eur(u,1))}</span>`;
+    $('#ptot').innerHTML = `Total contando la cartera: <b>${esc(eur(o.net + u, 1))}</b>` + (unk.length ? ` <span class="tiny">· sin precio (no cuentan): ${esc(unk.map(x => aName(x.a)).join(', '))}. Puedes poner su valor en Cartera.</span>` : '');
+  } else { $('#pres').textContent = '—'; $('#ptot').textContent = 'Aún no hay precios: se actualizan solos cada hora.'; }
+  // línea acumulada
+  const ev = [];
+  R.sales.forEach(s => ev.push([s.d, s.r, aName(R.A[s.i]) + (s.auto ? ' (se cerró sola)' : '')]));
+  R.income.forEach(x => ev.push([x.d, x.v + x.tx, {div:'Dividendo', int:'Intereses', sav:'Saveback', pre:'Premio'}[x.g] + (x.g === 'div' && R.A[x.i] ? ' ' + R.A[x.i].n : '')]));
+  R.fees.forEach(x => ev.push([x.d, x.v, x.t]));
+  ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
+  LP = []; let c = 0;
+  ev.forEach(e => { c += e[1]; const l = LP[LP.length-1]; if (l && l.d === e[0]) { l.c = c; l.v += e[1]; l.l.push(e); } else LP.push({d:e[0], c, v:e[1], l:[e]}); });
+  drawLine();
+}
+const ts = s => Date.parse(s + 'T00:00:00Z');
+function drawLine() {
+  const svg = $('#lc'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !LP.length) return;
+  const t0 = ts(R.first), t1 = Math.max(ts(R.last), ts(LP[LP.length-1].d) + 1);
+  const pL = 4, pR = 70, pT = 30, pB = 24;
+  const ymin = Math.min(0, ...LP.map(p => p.c)), ymax = Math.max(0, ...LP.map(p => p.c));
+  const X = t => pL + (t - t0) / (t1 - t0) * (W - pL - pR), Y = v => pT + (ymax - v) / ((ymax - ymin) || 1) * (H - pT - pB);
+  let d = `M${X(t0)},${Y(0)}`; LP.forEach(p => { d += `H${X(ts(p.d))}V${Y(p.c)}`; }); d += `H${X(t1)}`;
+  const span = ymax - ymin, step = [100, 250, 500, 1000, 2500, 5000, 10000].find(s => span / s <= 5) || 20000;
+  let g = '';
+  for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) g += `<line x1="${pL}" x2="${W-pR}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity="${v===0?.45:.15}"/><text x="${W-pR+8}" y="${Y(v)+4}" font-size="12" fill="currentColor" fill-opacity=".8">${esc(eur0(v))}</text>`;
+  for (let y = +R.first.slice(0,4) + 1; y <= +R.last.slice(0,4); y++) { const x = X(Date.UTC(y,0,1)); g += `<text x="${x}" y="${H-5}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".8">${y}</text><line x1="${x}" x2="${x}" y1="${H-pB}" y2="${H-pB+4}" stroke="currentColor" stroke-opacity=".5"/>`; }
+  const last = LP[LP.length-1];
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `${g}<path d="${d}V${Y(0)}H${X(t0)}Z" fill="var(--bg)" fill-opacity=".28"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+   <circle cx="${X(t1)}" cy="${Y(last.c)}" r="5" fill="var(--acc)" stroke="var(--sky)" stroke-width="2"/><text x="${X(t1)-8}" y="${Y(last.c)-12}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor">${esc(eur(last.c,1))}</text>
+   <g id="lh" style="display:none"><line id="lhl" y1="${pT-10}" y2="${H-pB}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="3 3"/><circle id="lhc" r="5.5" fill="currentColor" stroke="var(--sky)" stroke-width="2"/></g>`;
+  svg._X = X; svg._Y = Y;
+}
+function lineHover(e) {
+  const svg = $('#lc'), tip = $('#ltip'); if (!svg._X || !LP.length) return;
+  const r = svg.getBoundingClientRect(), mx = e.clientX - r.left;
+  let best = LP[0], bd = 1e9; LP.forEach(p => { const dd = Math.abs(svg._X(ts(p.d)) - mx); if (dd < bd) { bd = dd; best = p; } });
+  const x = svg._X(ts(best.d)), y = svg._Y(best.c), g = svg.querySelector('#lh');
+  g.style.display = ''; svg.querySelector('#lhl').setAttribute('x1', x); svg.querySelector('#lhl').setAttribute('x2', x); svg.querySelector('#lhc').setAttribute('cx', x); svg.querySelector('#lhc').setAttribute('cy', y);
+  tip.innerHTML = `<b>${esc(fd(best.d))}</b><div>Llevabas <b>${esc(eur(best.c,1))}</b></div>` + best.l.slice(0,4).map(e => `<div>${esc(e[2])}: <span class="${cls(e[1])}">${esc(eur(e[1],1))}</span></div>`).join('') + (best.l.length > 4 ? `<div class="mut">y ${best.l.length-4} más</div>` : '');
+  tip.style.display = 'block'; let left = x + 14; if (left + tip.offsetWidth > r.width) left = x - tip.offsetWidth - 14;
+  tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, y - 50) + 'px';
+}
+$('#lc').addEventListener('pointermove', lineHover);
+$('#lc').addEventListener('pointerdown', lineHover);
+$('#lc').addEventListener('pointerleave', () => { $('#ltip').style.display = 'none'; const g = $('#lc').querySelector('#lh'); if (g) g.style.display = 'none'; });
+const lineRO = new ResizeObserver(drawLine); lineRO.observe($('#lc'));
+
+// periodo
+const hasRange = () => P.from || P.to;
+const inP = d => hasRange() ? (!P.from || d >= P.from) && (!P.to || d <= P.to) : (P.y === 'all' || d.startsWith(P.y)) && (P.m === 'all' || d.slice(5,7) === P.m);
+const perLabel = () => hasRange() ? (P.from && P.to ? `entre el ${fd(P.from)} y el ${fd(P.to)}` : P.from ? 'desde el ' + fd(P.from) : 'hasta el ' + fd(P.to)) : P.y === 'all' ? 'en total' : (P.m === 'all' ? 'en ' + P.y : 'en ' + MESL[+P.m-1] + ' de ' + P.y);
+function savePer() { store.set('trw-per-v2', P); renderPeriod(); }
+function renderPeriod() {
+  const hr = hasRange();
+  $('#ychips').innerHTML = ['all', ...R.years].map(y => `<button class="chip" type="button" data-y="${y}" aria-pressed="${!hr && P.y===y}">${y==='all'?'Todo':y}</button>`).join('');
+  const has = new Set(); if (P.y !== 'all') R.sales.concat(R.income).forEach(x => { if (x.d.startsWith(P.y)) has.add(x.d.slice(5,7)); });
+  $('#mchips').hidden = P.y === 'all' || hr;
+  $('#mchips').innerHTML = `<button class="chip" type="button" data-m="all" aria-pressed="${P.m==='all'}">Todo el año</button>` + MES.map((m, i) => { const k = String(i+1).padStart(2,'0'); return `<button class="chip" type="button" data-m="${k}" aria-pressed="${P.m===k}" ${has.has(k)?'':'disabled'}>${m}</button>`; }).join('');
+  $('#from').value = P.from || ''; $('#to').value = P.to || ''; $('#clr').hidden = !hr;
+  const o = agg(inP);
+  $('#pw').textContent = eur(o.win, 1); $('#pws').textContent = `${o.nw} ventas con beneficio y ${o.I.length} cobros`;
+  $('#pl').textContent = eur(o.loss, 1); $('#pls').textContent = `${o.nl} ventas con pérdida`;
+  $('#pnl').textContent = 'Resultado ' + perLabel(); $('#pn').textContent = eur(o.net, 1);
+  // barras
+  let B;
+  if (P.y === 'all' || hr) { B = R.years.slice().reverse().map(y => ({k:y, lab:y, o:agg(d => d.startsWith(y) && inP(d)), sel:false})); $('#bct').textContent = 'Año a año'; $('#bcs').textContent = 'Pulsa un año para verlo mes a mes.'; }
+  else { B = MES.map((m, i) => { const k = String(i+1).padStart(2,'0'); return {k, lab:m, o:agg(d => d.startsWith(P.y + '-' + k)), sel:P.m===k}; }); $('#bct').textContent = 'Mes a mes en ' + P.y; $('#bcs').textContent = 'Pulsa un mes para verlo solo a él.'; }
+  CB = B; drawBars();
+  const rows = [['Acciones','Ventas de acciones',o.k.acc,'acc'],['ETFs','Ventas de fondos cotizados',o.k.etf,'etf'],['Derivados','Turbos, factores y warrants',o.k.der,'der'],['Cripto','Ventas de cripto',o.k.cri,'cri'],['Dividendos','Pagos de las empresas',o.g.div,''],['Intereses','Por el dinero en la cuenta',o.g.int,''],['Saveback y premios','Por usar la tarjeta y regalos',o.g.sav+o.g.pre,''],['Impuestos retenidos','Lo que Hacienda ya se quedó',o.tax,'renta'],['Otras comisiones','Cobros sueltos',o.fees,'']].filter(r => Math.abs(r[2]) > 0.004);
+  const mx = Math.max(1, ...rows.map(r => Math.abs(r[2])));
+  $('#brk').innerHTML = rows.map(r => `<a href="${r[3] === 'renta' ? '#renta' : r[3] ? '#ventas' : '#resumen'}" data-k="${r[3]}"><span><b>${r[0]}</b><span class="tiny mut" style="display:block">${r[1]}</span></span><span class="res ${cls(r[2])}">${esc(eur(r[2],1))}</span><span class="bar"><i style="width:${Math.max(1.5, Math.abs(r[2])/mx*100)}%;background:${r[2] < 0 ? 'var(--neg)' : 'var(--pos)'}"></i></span></a>`).join('') || '<p class="mut" style="padding:12px 0">Nada en este periodo.</p>';
+  const li = s => { const a = R.A[s.i]; return `<div class="op"><div><b>${esc(aName(a))}</b><div class="d">${esc(fd(s.d))} · ${esc(KL[a.k])}</div></div><div class="res ${cls(s.r)}">${esc(eur(s.r,1))}</div></div>`; };
+  $('#best').innerHTML = o.S.filter(s => s.r > 0).sort((a, b) => b.r - a.r).slice(0, 3).map(li).join('') || '<p class="mut small" style="padding-top:8px">Ninguna en este periodo.</p>';
+  $('#worst').innerHTML = o.S.filter(s => s.r < 0).sort((a, b) => a.r - b.r).slice(0, 3).map(li).join('') || '<p class="mut small" style="padding-top:8px">Ninguna en este periodo.</p>';
+}
+$('#ychips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; P = {y:b.dataset.y, m:'all', from:'', to:''}; savePer(); });
+$('#mchips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; P.m = b.dataset.m; savePer(); });
+['from','to'].forEach(id => $('#'+id).addEventListener('change', () => { P.from = $('#from').value; P.to = $('#to').value; if (P.from && P.to && P.from > P.to) [P.from, P.to] = [P.to, P.from]; savePer(); }));
+$('#clr').addEventListener('click', () => { P.from = ''; P.to = ''; savePer(); });
+$('#brk').addEventListener('click', e => { const a = e.target.closest('a'); if (!a) return; const k = a.dataset.k; if (k && k !== 'renta') { V.k = k; V.r = 'all'; if (!hasRange()) { V.y = P.y; V.m = P.m; } store.set('trw-ven-v1', V); renderVentas(); } });
+let CB = [];
+function drawBars() {
+  const svg = $('#bc'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !CB.length) return;
+  const pL = 6, pR = 62, pT = 12, pB = 26, n = CB.length;
+  const vals = CB.map(b => b.o.net), mx = Math.max(0, ...vals), mn = Math.min(0, ...vals), span = (mx - mn) || 1;
+  const Y = v => pT + (mx - v) / span * (H - pT - pB), bw = (W - pL - pR) / n, gap = Math.min(12, bw * 0.28);
+  const step = [50, 100, 250, 500, 1000, 2500, 5000, 10000].find(s => span / s <= 5) || 20000;
+  let g = ''; for (let v = Math.ceil(mn / step) * step; v <= mx + 1e-9; v += step) g += `<line x1="${pL}" x2="${W-pR}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity="${v===0?.5:.12}"/><text x="${W-pR+8}" y="${Y(v)+4}" font-size="12" fill="currentColor" fill-opacity=".7">${esc(eur0(v))}</text>`;
+  const anySel = CB.some(c => c.sel);
+  const bars = CB.map((b, i) => { const v = b.o.net, x = pL + i*bw + gap/2, w = Math.max(2, bw - gap), top = Y(Math.max(0, v)), h = Math.abs(Y(v) - Y(0)), r = Math.min(4, w/2, h);
+    const path = h < 0.5 ? '' : v >= 0 ? `M${x},${top+h}V${top+r}Q${x},${top} ${x+r},${top}H${x+w-r}Q${x+w},${top} ${x+w},${top+r}V${top+h}Z` : `M${x},${top}V${top+h-r}Q${x},${top+h} ${x+r},${top+h}H${x+w-r}Q${x+w},${top+h} ${x+w},${top+h-r}V${top}Z`;
+    return (path ? `<path d="${path}" fill="${v < 0 ? 'var(--neg)' : 'var(--pos)'}" opacity="${anySel && !b.sel ? .3 : 1}"/>` : '') + `<text x="${x+w/2}" y="${H-7}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity="${b.sel?1:.7}" font-weight="${b.sel?600:400}">${esc(b.lab)}</text><rect x="${pL+i*bw}" y="0" width="${bw}" height="${H}" fill="transparent" data-i="${i}" style="cursor:pointer"/>`; }).join('');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = g + bars;
+}
+const barRO = new ResizeObserver(drawBars); barRO.observe($('#bc'));
+$('#bc').addEventListener('pointermove', e => { const t = e.target.closest('rect[data-i]'), tip = $('#btip'); if (!t) { tip.style.display = 'none'; return; } const b = CB[+t.dataset.i], o = b.o, lab = /^\d{4}$/.test(b.k) ? b.k : MESL[+b.k-1] + ' ' + P.y;
+  tip.innerHTML = `<b>${esc(lab)}</b><div>Ganado <span class="pos">${esc(eur(o.win,1))}</span></div><div>Perdido <span class="neg">${esc(eur(o.loss,1))}</span></div><div>Neto <b class="${cls(o.net)}">${esc(eur(o.net,1))}</b></div>`;
+  tip.style.display = 'block'; const r = $('#bc').getBoundingClientRect(); let x = e.clientX - r.left + 12; if (x + tip.offsetWidth > r.width) x = e.clientX - r.left - tip.offsetWidth - 12; tip.style.left = Math.max(0, x) + 'px'; tip.style.top = Math.max(0, e.clientY - r.top - 30) + 'px'; });
+$('#bc').addEventListener('pointerleave', () => $('#btip').style.display = 'none');
+$('#bc').addEventListener('click', e => { const t = e.target.closest('rect[data-i]'); if (!t) return; const b = CB[+t.dataset.i]; if (/^\d{4}$/.test(b.k)) P = {y:b.k, m:'all', from:'', to:''}; else P.m = P.m === b.k ? 'all' : b.k; savePer(); });
+
+// ================= VENTAS =================
+function boughtTxt(s) { if (s.free) return 'recibidas gratis (escisión)'; if (!s.b0) return ''; return (s.b0 === s.b1 ? 'compradas el ' + fd(s.b0) : 'compradas entre el ' + fd(s.b0) + ' y el ' + fd(s.b1)) + ' a ' + price(s.pb); }
+function renderVentas() {
+  const ks = ['all', ...['acc','etf','der','cri','bono','otro'].filter(k => R.sales.some(s => s.k === k))];
+  $('#vk').innerHTML = ks.map(k => `<option value="${k}" ${V.k===k?'selected':''}>${KLP[k]} (${k==='all' ? R.sales.length : R.sales.filter(s => s.k === k).length})</option>`).join('');
+  const ys = [...new Set(R.sales.map(s => s.d.slice(0,4)))].sort().reverse();
+  if (V.y !== 'all' && !ys.includes(V.y)) V.y = 'all';
+  $('#vy').innerHTML = `<option value="all">Todos</option>` + ys.map(y => `<option value="${y}" ${V.y===y?'selected':''}>${y}</option>`).join('');
+  $('#vm').innerHTML = `<option value="all">Todos</option>` + MESL.map((m, i) => { const k = String(i+1).padStart(2,'0'); return `<option value="${k}" ${V.m===k?'selected':''}>${m}</option>`; }).join('');
+  $('#vm').disabled = V.y === 'all'; if (V.y === 'all') V.m = 'all';
+  $$('#vr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === V.r)); $$('#vv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === V.v));
+  const q = $('#vq').value.trim().toLowerCase();
+  const L = R.sales.filter(s => (V.k === 'all' || s.k === V.k) && (V.y === 'all' || s.d.startsWith(V.y)) && (V.m === 'all' || s.d.slice(5,7) === V.m) && (V.r === 'all' || (V.r === 'win' ? s.r >= 0 : s.r < 0)) && (!q || (aName(R.A[s.i]) + ' ' + R.A[s.i].n + ' ' + s.i).toLowerCase().includes(q)));
+  const w = L.filter(s => s.r >= 0), l = L.filter(s => s.r < 0), ws = w.reduce((t, s) => t + s.r, 0), ls = l.reduce((t, s) => t + s.r, 0);
+  $('#vsum').innerHTML = `<div class="card"><span class="small mut">Ganado</span><b class="pos">${esc(eur(ws,1))}</b><span class="tiny mut">${w.length} ventas</span></div><div class="card"><span class="small mut">Perdido</span><b class="neg">${esc(eur(ls,1))}</b><span class="tiny mut">${l.length} ventas</span></div><div class="card"><span class="small mut">Resultado</span><b class="${cls(ws+ls)}">${esc(eur(ws+ls,1))}</b><span class="tiny mut">${L.length} ventas</span></div>`;
+  $('#vwl').innerHTML = L.length ? `<i style="flex:${ws||0.0001};background:var(--pos)" title="Ganado"></i><i style="flex:${-ls||0.0001};background:var(--neg)" title="Perdido"></i>` : '';
+  const saleLine = s => { const a = R.A[s.i], un = a.k === 'der' ? ' títulos' : a.k === 'cri' ? '' : ' acciones', pr = s.cost > 0 ? s.r / s.cost : null;
+    return `<div class="sl"><div class="dt">${esc(fd(s.d))}</div><div><span class="k">${s.auto ? 'Se cerró sola' : 'Venta'}</span> de ${esc(qty(s.q))}${un} a <b>${esc(price(s.ps))}</b>${s.def ? ' <span class="tag w">regla de 2 meses</span>' : ''}<div class="x">${esc(boughtTxt(s))} · te costaron ${esc(eur(s.cost))}, recibiste ${esc(eur(s.proc))}</div></div><div style="text-align:right"><b class="${cls(s.r)}">${esc(eur(s.r,1))}</b>${pr != null ? `<div class="tiny ${cls(s.r)}">${esc(pct(pr))}</div>` : ''}</div></div>`; };
+  if (V.v === 'list') {
+    const S = L.slice().sort((a, b) => a.dt < b.dt ? 1 : -1);
+    $('#vlist').innerHTML = S.length ? `<div class="mv">${S.map(s => saleLine(s).replace('<div class="sl"><div class="dt">', `<div class="sl"><div class="dt">`).replace('<div><span class="k">', `<div><b>${esc(aName(R.A[s.i]))}</b> · <span class="k">`)).join('')}</div>` : '<p class="mut" style="padding:14px 0">No hay ventas con estos filtros.</p>';
+    return;
+  }
+  const by = {}; L.forEach(s => (by[s.i] = by[s.i] || []).push(s));
+  const G = Object.entries(by).map(([i, ss]) => ({a:R.A[i], ss, r:ss.reduce((t, s) => t + s.r, 0), c:ss.reduce((t, s) => t + s.cost, 0), last:ss.reduce((m, s) => s.d > m ? s.d : m, ''), ko:ss.some(s => s.auto)})).sort((x, y) => y.r - x.r);
+  const mx = Math.max(1, ...G.map(g => Math.abs(g.r)));
+  $('#vlist').innerHTML = G.map(g => { const wpct = Math.abs(g.r) / mx * 50;
+    return `<details class="as"><summary><div><div class="nm">${esc(aName(g.a))} <span class="tag">${esc(KL[g.a.k])}</span>${g.ko ? ' <span class="tag n">se cerró sola</span>' : ''}${g.a.q ? ' <span class="tag p">aún tienes</span>' : ''}</div><div class="sub">${g.ss.length} ${g.ss.length > 1 ? 'ventas' : 'venta'} · última el ${esc(fd(g.last))}</div></div>
+      <div class="dv" aria-hidden="true"><i style="${g.r >= 0 ? `left:50%;width:${wpct}%;background:var(--pos)` : `right:50%;width:${wpct}%;background:var(--neg)`}"></i></div>
+      <div class="rv"><b class="${cls(g.r)}">${esc(eur(g.r,1))}</b>${g.c > 0 ? `<span class="tiny ${cls(g.r)}">${esc(pct(g.r/g.c))}</span>` : ''}</div><span class="chev" aria-hidden="true">›</span></summary>
+      <div class="mv">${g.ss.slice().sort((a, b) => a.dt < b.dt ? 1 : -1).map(saleLine).join('')}</div></details>`; }).join('') || '<p class="mut" style="padding:14px 0">No hay ventas con estos filtros.</p>';
+}
+const vsave = () => { store.set('trw-ven-v1', V); renderVentas(); };
+$('#vk').addEventListener('change', e => { V.k = e.target.value; vsave(); });
+$('#vy').addEventListener('change', e => { V.y = e.target.value; V.m = 'all'; vsave(); });
+$('#vm').addEventListener('change', e => { V.m = e.target.value; vsave(); });
+$('#vq').addEventListener('input', renderVentas);
+$('#vr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V.r = b.dataset.r; vsave(); });
+$('#vv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V.v = b.dataset.v; vsave(); });
+
+// ================= CARTERA =================
+let PX = store.get('trw-px-v1', null);
+const posValue = a => {
+  const u = store.get('trw-pv-v1', {})[a.i];
+  let lp = PX && PX.prices[a.i] && PX.prices[a.i].p > 0 ? PX.prices[a.i] : null;
+  if (lp && a.k !== 'der') { const r = lp.p / (a.cost / a.q); if (r > 10 || r < 0.1) lp = null; }
+  if (u && Math.abs(u.q - a.q) < 1e-5 && (!lp || (u.ts || 0) > PX.ts)) return {v:u.v, d:u.d, user:true};
+  if (lp) return {v: lp.p * a.q, d: PX.label, live:true, src: lp.src, p: lp.p};
+  return null; };
+const PXBTN = () => `<button class="btn small main" type="button" data-act="px">Recargar precios</button>`;
+const fmtTs = t => { const d = new Date(t); return `${d.getDate()} ${MES[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
+function pxStatus() { if (!PX) return 'precios: aún no cargados'; const m = Math.round((Date.now() - PX.ts) / 60000); return `precios de Yahoo Finance del ${PX.label}` + (m > 180 ? ' (pueden estar algo viejos)' : ''); }
+async function loadPrices(manual) {
+  const say = h => { if (manual) $$('.pxmsg').forEach(e => e.innerHTML = h); };
+  try {
+    const r = await fetch('precios.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), prices = {};
+    Object.entries(j.prices || {}).forEach(([isin, x]) => { if (x && x.eur > 0) prices[isin] = {p: +x.eur, asof: String(x.time || ''), src: /^https:\/\//.test(x.url || '') ? String(x.url) : ''}; });
+    const ts = Date.parse(j.updated) || Date.now();
+    PX = {ts, label: fmtTs(ts), prices}; store.set('trw-px-v1', PX);
+    if (R) { renderHero(); renderCartera(); renderRenta(); }
+    say(`<span class="tiny pos">Precios cargados (${Object.keys(prices).length}).</span>`);
+  } catch (e) { say('<span class="tiny">No he podido cargar los precios ahora.</span>'); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-act="px"]'); if (!b) return; e.preventDefault(); if (b.disabled) return; $$('[data-act="px"]').forEach(x => x.disabled = true); loadPrices(true).finally(() => $$('[data-act="px"]').forEach(x => x.disabled = false)); });
+$('#tc').addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.cv; if (!i) return; const a = R.A[i], v = parseFloat(e.target.value.replace(/\./g, '').replace(',', '.')); const pv = store.get('trw-pv-v1', {}); if (isNaN(v)) delete pv[i]; else pv[i] = {v, q:a.q, d:'tu dato', ts: Date.now()}; store.set('trw-pv-v1', pv); renderHero(); renderCartera(); renderRenta(); });
+function renderCartera() {
+  const O = Object.values(R.A).filter(a => a.q).sort((a, b) => b.cost - a.cost);
+  let inv = 0, val = 0, all = true;
+  $('#tc tbody').innerHTML = O.map(a => { const pv = posValue(a); inv += a.cost; if (pv) val += pv.v; else all = false; const u = pv ? pv.v - a.cost : null;
+    return `<tr><td class="l"><b>${esc(aName(a))}</b><span class="s">${esc(KL[a.k])}${a.free ? ' · incluye acciones recibidas gratis' : ''}</span></td><td>${esc(qty(a.q))}</td><td>${esc(price(a.cost/a.q))}</td><td>${esc(eur(a.cost))}</td><td>${pv && !pv.user ? esc(eur(pv.v)) + `<span class="s">${esc(price(pv.p))}${pv.src ? ` · <a href="${esc(pv.src)}" target="_blank" rel="noopener">fuente</a>` : ''}</span>` : `<input class="val" inputmode="decimal" data-cv="${esc(a.i)}" value="${pv ? plain(pv.v) : ''}" placeholder="valor €" aria-label="Valor actual de ${esc(aName(a))}" style="width:7em;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card);padding:0 8px;text-align:right">`}</td><td>${u != null ? `<span class="res ${cls(u)}">${esc(eur(u,1))}</span><span class="s ${cls(u)}">${esc(pct(u/a.cost))}</span>` : '—'}</td></tr>`; }).join('');
+  $('#csum').innerHTML = `<span>${O.length} posiciones</span><span>Invertido <b>${esc(eur(inv))}</b></span>` + (all ? `<span>Valor <b>${esc(eur(val))}</b></span><span>Resultado <b class="${cls(val-inv)}">${esc(eur(val-inv,1))}</b></span>` : '');
+  $('#cpxb').innerHTML = PXBTN(); $('#cpxs').textContent = pxStatus().replace(/^p/, 'P') + '.';
+  const miss = O.filter(a => a.k !== 'der' && !(PX && PX.prices[a.i]));
+  $('#cmiss').innerHTML = miss.length ? `<div class="note small"><b>Sin precio automático:</b> ${esc(miss.map(aName).join(', '))}. Para que lo tengan, añade estas líneas a <a href="https://github.com/idimsilent/tradeinvest/edit/main/cartera.json" target="_blank" rel="noopener">cartera.json</a> en GitHub (el ticker se busca solo):<pre style="margin:8px 0 0;white-space:pre-wrap">${esc(miss.map(a => `"${a.i}": "",`).join('\n'))}</pre></div>` : '';
+}
+
+// ================= RENTA =================
+let RY = store.get('trw-ry-v1', null);
+const val = (lab, v, copy = true) => `<div><span>${lab}</span><b>${esc(eur(v))}</b>${copy ? cp(v) : ''}</div>`;
+function byEntity(S) { const g = {}; S.forEach(s => { (g[s.i] = g[s.i] || {a:R.A[s.i], t:0, c:0, r:0, n:0, def:0, free:false}); const x = g[s.i]; x.t += s.proc; x.c += s.cost; x.r += s.r; x.n++; x.def += s.def || 0; x.free = x.free || s.free; }); return Object.values(g).sort((x, y) => y.t - x.t); }
+function entTable(S, hdr) { const G = byEntity(S); return `<div class="scroll"><table class="stack"><thead><tr><th class="l">${hdr}</th><th>Valor de transmisión</th><th>Valor de adquisición</th><th>Resultado</th></tr></thead><tbody>${G.map(x => `<tr><td class="l"><b>${esc(aName(x.a))}</b><span class="s">${esc(x.a.i)}${x.n > 1 ? ' · ' + x.n + ' ventas' : ''}${x.def ? ' · marca «recompra» (2 meses)' : ''}${x.free ? ' · coste según informe (escisión)' : ''}</span></td><td>${esc(plain(x.t))} €${cp(x.t)}</td><td>${esc(plain(x.c))} €${cp(x.c)}</td><td class="res ${cls(x.r)}">${esc(eur(x.r,1))}</td></tr>`).join('')}</tbody></table></div>`; }
+function renderRenta() {
+  const ys = Object.keys(TY).sort().reverse();
+  if (!RY || !TY[RY]) RY = ys[0];
+  $('#rych').innerHTML = ys.map(y => `<button class="chip" type="button" data-y="${y}" aria-pressed="${RY===y}">Renta ${y}</button>`).join('');
+  const T = TY[RY], yr = +RY, td = today(), openY = td.slice(0,4) === RY && td < RY + '-12-31';
+  const S = R.sales.filter(s => s.d.startsWith(RY));
+  $('#rbig').innerHTML = `<span>Renta ${RY} · se presenta de abril a junio de ${yr+1}</span><b>${T.toPay >= 0 ? 'Pagarás unos ' + esc(eur0(T.toPay)) : 'Te devolverán unos ' + esc(eur0(-T.toPay))}</b><span>Impuesto ${esc(eur(T.cuota))} − ya retenido ${esc(eur(T.ret))} − doble imposición ${esc(eur(T.ddi))}${openY ? ' · el año aún no ha cerrado' : ''}</span>`;
+  $('#rnote').textContent = 'Solo lo de Trade Republic, con los tramos del ahorro (19 % hasta 6.000 €, 21 % hasta 50.000 €…).';
+  // filas
+  const mig = R.migr, split = mig && mig.slice(0,4) === RY, viaTR = mig && mig.slice(0,4) <= RY;
+  const st = viaTR ? 'y' : 'a', stI = (ok, t) => `<span class="ic ${ok}" aria-hidden="true">${ok === 'y' ? '✓' : ok === 'n' ? '!' : '+'}</span>`;
+  const rows = [];
+  if (T.int) { const pre = split ? R.income.filter(x => x.g === 'int' && x.d.startsWith(RY) && x.d < mig).reduce((t, x) => t + x.v, 0) : 0;
+    rows.push(`<div class="rw">${stI(split ? 'a' : st)}<h3>Intereses de la cuenta</h3><p class="wh">Rendimientos del capital mobiliario → Intereses de cuentas y depósitos · casilla 0027</p><div class="vals">${val('Ingresos íntegros', T.int)}${val('Retenciones', T.intEs)}</div>${split ? `<p class="nt">Añade tú ${esc(eur(pre))} del periodo con IBAN alemán; el resto ya viene.</p>` : ''}</div>`); }
+  if (T.div) rows.push(`<div class="rw">${stI(st)}<h3>Dividendos</h3><p class="wh">Rendimientos del capital mobiliario → Dividendos · casilla 0029</p><div class="vals">${val('Ingresos íntegros (bruto)', T.div)}${val('Retenciones en España', T.divEs)}</div></div>`);
+  if (T.ddi > 0.004) rows.push(`<div class="rw">${stI('a')}<h3>Doble imposición (lo que te quitó EE. UU.)</h3><p class="wh">Deducciones → Deducción por doble imposición internacional · casilla 0588</p><div class="vals">${val('Importe a deducir', T.ddi)}</div><p class="nt">No se rellena sola. Si no la pones, pagas dos veces.</p></div>`);
+  if (T.sav) rows.push(`<div class="rw">${stI(T.savEs > 0 ? 'y' : 'a')}<h3>Saveback</h3><p class="wh">Rendimientos del capital mobiliario (Trade Republic le retiene el 19 %)</p><div class="vals">${val('Importe bruto', T.sav)}${val('Retenciones', T.savEs)}</div>${T.savEs > 0 ? '' : '<p class="nt">Sin retención: si no sale en el borrador, añádelo.</p>'}</div>`);
+  const sk = k => S.filter(s => s.k === k), sum = (L, f) => L.reduce((t, s) => t + f(s), 0);
+  const blk = (L, title, where, hdr, note) => { if (!L.length) return; const g = sum(L, s => s.r), G = byEntity(L), gan = G.filter(x => x.r >= 0).reduce((t, x) => t + x.r, 0), per = G.filter(x => x.r < 0).reduce((t, x) => t + x.r, 0);
+    rows.push(`<div class="rw">${stI(viaTR ? 'n' : 'a')}<h3>${title}</h3><p class="wh">${where}</p><div class="vals"><div><span>Ganancias</span><b class="pos">${esc(eur(gan))}</b></div><div><span>Pérdidas</span><b class="neg">${esc(eur(per))}</b></div><div><span>Resultado</span><b class="${cls(g)}">${esc(eur(g,1))}</b></div></div><p class="nt">${note}</p><details><summary>Ver qué poner, línea a línea (${G.length})</summary>${entTable(L, hdr)}</details></div>`); };
+  blk(sk('acc'), 'Acciones vendidas', 'Ganancias y pérdidas patrimoniales → Transmisión de acciones admitidas a negociación · casillas 0332 (ganancias) y 0337 (pérdidas)', 'Entidad emisora', 'Una línea por empresa. Revisa que no salgan en la casilla 0031 y que estén <b>también las pérdidas</b>: a veces faltan en el borrador.');
+  blk(sk('etf'), 'ETFs vendidos', 'Ganancias y pérdidas patrimoniales → Fondos cotizados (ETF) · casillas 2224 a 2236', 'ETF', 'Van en su propio apartado, no con las acciones.');
+  blk(sk('der'), 'Derivados (turbos, factor, warrants)', 'Ganancias y pérdidas patrimoniales · colócalos donde diga tu informe fiscal (normalmente «otros elementos patrimoniales»)', 'Producto', 'Los que se cerraron solos cuentan como pérdida. No los metas dos veces.');
+  blk(sk('cri'), 'Cripto vendida', 'Ganancias y pérdidas patrimoniales → Monedas virtuales', 'Moneda', 'Una línea por venta.');
+  blk(S.filter(s => s.k === 'otro' || s.k === 'bono'), 'Otras ventas', 'Mira en tu informe fiscal dónde van', 'Activo', '');
+  if (T.defList.length) rows.push(`<div class="rw">${stI('a')}<h3>Regla de los 2 meses</h3><p class="wh">Al meter estas ventas, marca la casilla de recompra de valores homogéneos</p><p class="nt">${T.defList.map(s => esc(aName(R.A[s.i])) + ' (' + esc(fd(s.d)) + ')').join(', ')}. ${Math.abs(T.rel - T.defd) < 0.01 ? 'Como luego vendiste lo recomprado este mismo año, la pérdida sí cuenta en ' + RY + '.' : 'Parte de la pérdida pasa al año en que vendas lo recomprado.'}</p></div>`);
+  $('#rrows').innerHTML = rows.join('') || '<p class="mut">Nada que declarar de Trade Republic este año.</p>';
+  // retenciones
+  const firstEs = g => { const x = R.income.filter(x => x.g === g && x.es > 0.005).sort((a, b) => a.d < b.d ? -1 : 1)[0]; return x ? x.d : null; };
+  const re = [];
+  if (T.int) re.push([T.intEs > 0, 'Intereses', T.intEs > 0 ? `19 %${firstEs('int') ? ' desde ' + fd(firstEs('int')) : ''}: ${eur(T.intEs)}` : 'nada']);
+  if (T.sav) re.push([T.savEs > 0, 'Saveback', T.savEs > 0 ? `19 %${firstEs('sav') ? ' desde ' + fd(firstEs('sav')) : ''}: ${eur(T.savEs)}` : 'nada']);
+  if (T.div) re.push([true, 'Dividendos', `${eur(T.divFor)} en EE. UU. (15 %)${T.divEs > 0 ? ' + ' + eur(T.divEs) + ' en España' : ''}`]);
+  re.push([false, 'Ventas', 'nada: ese impuesto lo pagas en la Renta']);
+  $('#rret').innerHTML = re.map(([y, t, d]) => `<div class="op"><div><b>${y ? '✓' : '✕'} ${esc(t)}</b><div class="d">${esc(d)}</div></div></div>`).join('') + `<p class="small" style="margin-top:10px">En total, <b>${esc(eur(T.ret + T.ddi))}</b> que se restan de lo que te toca pagar.</p>`;
+  renderInformes(); renderSave(T, openY);
+}
+$('#rych').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; RY = b.dataset.y; store.set('trw-ry-v1', RY); renderRenta(); });
+
+// ---- informe fiscal
+const CASMAP = [
+  {k:'int', lab:'Intereses', test:c => c === 27, mine:f => f.int},
+  {k:'div', lab:'Dividendos', test:c => c === 29, mine:f => f.div},
+  {k:'acc', lab:'Acciones (ganancias + pérdidas)', test:c => c >= 328 && c <= 339, mine:f => f.accG + f.accP},
+  {k:'etf', lab:'ETFs', test:c => (c >= 310 && c <= 316) || (c >= 2224 && c <= 2236), mine:f => f.etf},
+  {k:'der', lab:'Otros elementos patrimoniales (derivados)', test:c => c >= 1620 && c <= 1640, mine:f => f.der},
+  {k:'cri', lab:'Cripto', test:c => c >= 1800 && c <= 1820, mine:f => f.cri},
+];
+function renderInformes() {
+  const L = INF.filter(x => x.year === RY);
+  if (!L.length) { $('#icmp').innerHTML = `<p class="small mut" style="margin-top:6px">Aún no has subido el informe de ${RY}.</p>`; return; }
+  $('#icmp').innerHTML = L.map(inf => { const f = TRW.figuresFor(R, inf.from, inf.to), used = new Set();
+    const rows = CASMAP.map(m => { const its = inf.items.filter(it => m.test(it.cas)); its.forEach(it => used.add(it)); const rep = its.reduce((t, it) => t + it.v, 0), mine = m.mine(f); if (!its.length && Math.abs(mine) < 0.005) return '';
+      const d = mine - rep, ok = Math.abs(d) < 0.5;
+      return `<tr><td class="l">${m.lab}<span class="s">${its.map(it => 'casilla ' + it.cas).join(', ') || 'no viene en el informe'}</span></td><td>${esc(eur(rep))}</td><td>${esc(eur(mine))}</td><td class="${ok ? 'ok' : 'ko'}">${ok ? '✓ coincide' : esc(eur(d,1))}</td></tr>`; }).join('');
+    const extra = inf.items.filter(it => !used.has(it)).map(it => `<tr><td class="l">${esc(it.desc)}<span class="s">casilla ${it.cas}</span></td><td>${esc(eur(it.v))}</td><td>—</td><td></td></tr>`).join('');
+    return `<div class="card" style="margin-top:10px"><b>Informe del ${esc(fd(inf.from))} al ${esc(fd(inf.to))}</b> <span class="tiny mut">${esc(inf.file || '')}</span>
+     <div class="scroll"><table class="stack cmp"><thead><tr><th class="l">Concepto</th><th>Informe</th><th>Tus movimientos</th><th>Diferencia</th></tr></thead><tbody>${rows}${extra}</tbody></table></div>
+     <p class="tiny mut" style="margin-top:8px">Si en acciones hay 1 € de diferencia por venta, es la comisión de venta: el informe a veces no la resta. Restarla es correcto y pagas menos.</p></div>`; }).join('');
+}
+async function loadPdfLib() {
+  if (window.pdfjsLib) return window.pdfjsLib;
+  const add = src => new Promise((ok, ko) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => ko(new Error('No se pudo cargar el lector de PDF.')); document.head.appendChild(s); });
+  await add(PDFW); await add(PDFL);
+  window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW;
+  return window.pdfjsLib;
+}
+const PDFL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFW = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+async function readInforme(file) {
+  const lib = await loadPdfLib();
+  const doc = await lib.getDocument({data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false}).promise;
+  const items = [];
+  for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p), tc = await pg.getTextContent(); tc.items.forEach(it => items.push({str: it.str, x: it.transform[4], y: it.transform[5], w: it.width, p})); }
+  const inf = TRW.parseInforme(TRW.linesFromItems(items));
+  inf.file = file.name; inf.when = nowTxt();
+  INF = INF.filter(x => !(x.from === inf.from && x.to === inf.to)).concat([inf]).sort((a, b) => a.from < b.from ? -1 : 1);
+  store.set('trw-inf-v1', INF);
+  return inf;
+}
+async function handlePdf(file, msgEl) {
+  msgEl.innerHTML = '<p class="small">Leyendo el informe…</p>';
+  try { const inf = await readInforme(file); RY = inf.year; store.set('trw-ry-v1', RY); if (R) renderRenta(); msgEl.innerHTML = `<div class="card" style="border-color:var(--pos)"><b class="pos">Informe leído.</b> <span class="small">Del ${esc(fd(inf.from))} al ${esc(fd(inf.to))}, ${inf.items.length} casillas. Mira la comparación en Renta ${esc(inf.year)}.</span></div>`; return true; }
+  catch (err) { msgEl.innerHTML = `<div class="note"><b>No he podido leer el PDF.</b> ${esc(err.message)}</div>`; return false; }
+}
+$('#ifile').addEventListener('change', e => { const f = e.target.files[0]; if (f) handlePdf(f, $('#imsg')); e.target.value = ''; });
+
+// ---- consejos para pagar menos
+function renderSave(T, openY) {
+  const tips = [];
+  if (T.ddi > 0.004) tips.push(`<b>Reclama ${esc(eur(T.ddi))} de doble imposición</b> (casilla 0588). Es lo que te quitó EE. UU. en dividendos; si no lo pones, lo pagas dos veces.`);
+  if (T.ret > 0.004) tips.push(`<b>Ya te han retenido ${esc(eur(T.ret))}.</b> Se restan solas si salen en el borrador; si falta alguna, añádela: es dinero que ya pagaste.`);
+  if (R.sales.some(s => s.d.startsWith(RY) && s.sellFee > 0)) tips.push(`<b>Resta las comisiones.</b> Cada venta lleva 1 € de comisión que baja la ganancia y cada compra 1 € que sube el coste. Las cifras de esta web ya lo hacen; el informe fiscal a veces no.`);
+  const lossY = R.sales.filter(s => s.d.startsWith(RY) && s.r < 0).reduce((t, s) => t + s.r, 0);
+  if (lossY < -0.5) tips.push(`<b>Mete todas las pérdidas</b> aunque no salgan en el borrador: este año suman ${esc(eur(lossY))} y te bajan el impuesto.`);
+  if (T.pending > 0.5) tips.push(`<b>Te quedan ${esc(eur(T.pending))} de pérdidas</b> para restar en los próximos 4 años de futuras ganancias.`);
+  if (T.base > 6000) tips.push(`<b>Pasas de 6.000 € de base del ahorro:</b> lo que excede paga un 21 % en vez del 19 %. Repartir ventas con ganancia entre dos años puede ahorrarte ese 2 %.`);
+  let sim = '';
+  if (openY) {
+    const days = Math.max(0, Math.round((Date.parse(RY + '-12-31') - Date.parse(today())) / 864e5));
+    if (T.gpComp < -0.5) tips.unshift(`<b>Este año vas con ${esc(eur(T.gpComp))} de pérdidas netas en ventas.</b> Si vendes algo con ganancia antes del 31 de diciembre, hasta esa cantidad de ganancia te sale gratis de impuestos. Puedes recomprarlo al momento: la regla de los 2 meses solo afecta a las pérdidas.`);
+    const O = Object.values(R.A).filter(a => a.q).map(a => { const pv = posValue(a); return {a, pv, loss: pv ? pv.v - a.cost - (a.k === 'cri' ? 0 : 1) : null}; });
+    const cand = O.filter(x => x.loss == null || x.loss < -1).sort((x, y) => (x.loss ?? 0) - (y.loss ?? 0));
+    const chosen = new Set(store.get('trw-sim-' + RY, []));
+    const until = TRW.addMonths(today(), 2);
+    const recentBuys = a => a.ops.filter(o => o.k === 'buy' && o.d >= TRW.addMonths(today(), -2)).length;
+    const need = Math.max(0, T.gpComp + T.rcm * 0.25);
+    sim = `<h3 style="margin-top:14px">Vende con pérdidas antes del 31 de diciembre</h3>
+     <p class="small" style="margin-top:4px">Quedan <b>${days} días</b>. Las pérdidas que hagas ahora se restan de lo que has ganado en ${RY}. ${need > 1 ? `Con unos <b>${esc(eur0(need))}</b> de pérdidas dejas a cero el impuesto de tus ventas; más pérdida ya no ahorra este año (se guarda para los 4 siguientes).` : 'Este año ya no tienes ganancias de ventas que compensar.'} Marca lo que venderías:</p>
+     <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px">${PXBTN()}<span class="small mut">${esc(pxStatus())}</span><span class="pxmsg"></span></div>
+     <div class="sim">${cand.map(x => { const a = x.a, rb = recentBuys(a), id = 's-' + a.i;
+       const solo = x.loss != null ? T.toPay - TRW.calcYear(T, T.gpComp + x.loss, T.carryIn).toPay : 0;
+       const blocked = BLK().has(a.i);
+       const warn = blocked ? 'Trade Republic ya no deja venderla. Darla de baja o renunciar no cuenta como pérdida: Hacienda solo la acepta cuando la empresa se liquide (o si la vendes fuera de Trade Republic).'
+         : a.k === 'cri' ? 'En cripto, según el criterio más extendido, no se aplica la regla de 2 meses: podrías venderlo y volver a comprarlo.'
+         : a.k === 'der' ? `No vuelvas a comprar este mismo producto hasta el ${fd(until)}.${a.di && a.di.und ? ' Puedes quedarte con tus acciones de ' + a.di.und + ': no cuentan como lo mismo.' : ''}`
+         : `No vuelvas a comprarlo hasta el ${fd(until)} o la pérdida no contará.${rb > 2 ? ' Tienes un plan de inversión en él: páusalo.' : ''}`;
+       return `<label for="${id}"><input type="checkbox" id="${id}" data-i="${esc(a.i)}" ${chosen.has(a.i) && !blocked ? 'checked' : ''} ${x.loss == null || blocked ? 'disabled' : ''}><div><b>${esc(aName(a))}</b>${blocked ? ' <span class="tag">no se puede vender</span>' : x.pv && x.pv.v < a.cost * 0.1 ? ' <span class="tag n">casi sin valor</span>' : ''}<div class="x">Invertido ${esc(eur(a.cost))} · vale <input class="val" inputmode="decimal" data-v="${esc(a.i)}" value="${x.pv ? plain(x.pv.v) : ''}" placeholder="¿cuánto vale?" aria-label="Valor actual de ${esc(aName(a))}"> ${x.pv ? '(' + esc(x.pv.d) + ')' : ''}</div><div class="x">${esc(warn)} <button type="button" class="cp" data-blk="${esc(a.i)}" style="margin-left:0">${blocked ? 'Sí puedo venderla' : '¿No se puede vender?'}</button></div></div><div style="text-align:right">${blocked ? '<span class="tiny mut">no cuenta este año</span>' : x.loss != null ? `<b class="neg">${esc(eur(x.loss,1))}</b><div class="tiny pos">ahorras ~${esc(eur0(solo))}</div>` : '<span class="tiny mut">pon su valor</span>'}</div></label>`; }).join('') || '<p class="mut small" style="padding:10px 0">No tienes posiciones en pérdidas.</p>'}</div>
+     <div class="simres" id="simres"></div>
+     <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn small" type="button" id="simauto">Marcar lo justo para pagar lo mínimo</button><button class="btn small" type="button" id="simnone">Quitar marcas</button></div>
+     <p class="tiny mut" style="margin-top:8px">«Lo justo» empieza por lo que casi no vale nada, luego la cripto (puedes recomprarla) y después las pérdidas más grandes. Ahorro calculado con el valor indicado y 1 € de comisión por venta.</p>`;
+    tips.push(`<b>Las ganancias, mejor después del 1 de enero.</b> Si piensas vender algo con beneficio y no te corre prisa, hacerlo en ${yr1(RY)} retrasa un año el impuesto.`);
+  }
+  $('#rsv').innerHTML = sim + (tips.length ? `${sim ? '<h3 style="margin-top:28px">Y además</h3>' : ''}<ul class="tips">${tips.map(t => `<li><span>${t}</span></li>`).join('')}</ul>` : '');
+  if (openY) updSim(T);
+}
+const yr1 = y => String(+y + 1);
+const BLK = () => new Set(store.get('trw-blk-v1', []));
+function simLoss() { let t = 0; $$('#rsv .sim input[type=checkbox]:checked').forEach(c => { const a = R.A[c.dataset.i], pv = posValue(a); if (pv) t += pv.v - a.cost - (a.k === 'cri' ? 0 : 1); }); return t; }
+function updSim(T) {
+  const el = $('#simres'); if (!el) return;
+  const L = simLoss(), c = TRW.calcYear(T, T.gpComp + L, T.carryIn), save = T.toPay - c.toPay;
+  el.innerHTML = `<div><span class="small" style="opacity:.8">Pérdidas marcadas</span><br><b>${esc(eur(L,1))}</b></div><div><span class="small" style="opacity:.8">Pagarías</span><br><b>${c.toPay >= 0 ? esc(eur0(c.toPay)) : 'te devuelven ' + esc(eur0(-c.toPay))}</b></div><div><span class="small" style="opacity:.8">Ahorro</span><br><b style="color:var(--savec)">${esc(eur0(save))}</b></div>${c.newCarry > 1 ? `<div class="small" style="flex-basis:100%;opacity:.85">${esc(eur0(c.newCarry))} de pérdida no se usan este año: quedan para los próximos 4.</div>` : ''}`;
+  store.set('trw-sim-' + RY, $$('#rsv .sim input[type=checkbox]:checked').map(c => c.dataset.i));
+}
+$('#rsv').addEventListener('change', e => {
+  const T = TY[RY];
+  if (e.target.matches('.val')) { const i = e.target.dataset.v, a = R.A[i], v = parseFloat(e.target.value.replace(/\./g, '').replace(',', '.')); const pv = store.get('trw-pv-v1', {}); if (isNaN(v)) delete pv[i]; else pv[i] = {v, q:a.q, d:'tu dato', ts: Date.now()}; store.set('trw-pv-v1', pv); renderSave(T, true); renderCartera(); return; }
+  updSim(T);
+});
+$('#rsv').addEventListener('click', e => {
+  const T = TY[RY];
+  const bb = e.target.closest('[data-blk]');
+  if (bb) { e.preventDefault(); const set = BLK(), i = bb.dataset.blk; if (set.has(i)) set.delete(i); else set.add(i); store.set('trw-blk-v1', [...set]); renderSave(T, true); return; }
+  if (e.target.id === 'simnone') { $$('#rsv .sim input[type=checkbox]').forEach(c => c.checked = false); updSim(T); }
+  if (e.target.id === 'simauto') {
+    const need = Math.max(0, T.gpComp + T.rcm * 0.25);
+    const C = $$('#rsv .sim input[type=checkbox]:not(:disabled)').map(c => { const a = R.A[c.dataset.i], pv = posValue(a); return {c, a, loss: pv.v - a.cost - (a.k === 'cri' ? 0 : 1), dead: pv.v < a.cost * 0.1}; });
+    C.forEach(x => x.c.checked = false);
+    C.forEach(x => x.cri = x.a.k === 'cri'); C.sort((x, y) => (y.dead - x.dead) || (y.cri - x.cri) || (x.loss - y.loss));
+    let acc = 0; for (const x of C) { if (acc >= need) break; x.c.checked = true; acc += -x.loss; }
+    updSim(T);
+  }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-copy]'); if (!b) return; e.preventDefault(); const v = b.dataset.copy; (navigator.clipboard ? navigator.clipboard.writeText(v) : Promise.reject()).then(() => { b.textContent = 'Copiado'; setTimeout(() => b.textContent = 'Copiar', 1400); }, () => { b.textContent = v; }); });
+
+// ================= ACTUALIZAR =================
+function renderInfo() {
+  $('#upd').textContent = `Datos hasta el ${fd(R.last)}` + (meta.file ? ` · último archivo: ${meta.when}` : '');
+  $('#dinfo').innerHTML = `${R.n} movimientos de inversión, del ${esc(fd(R.first))} al ${esc(fd(R.last))}.` + (meta.file ? `<br>Último CSV: ${esc(meta.file)} (${esc(meta.when)}).` : '') + (INF.length ? `<br>Informes fiscales: ${INF.map(x => esc(fd(x.from)) + '–' + esc(fd(x.to))).join(', ')}.` : '') + (R.synthetic.length ? '<br><span class="mut">Incluye el plan del 16 dic (75 € en Core S&P 500), aún no exportado; se quita solo con un CSV más nuevo.</span>' : '');
+  const u = Object.entries(R.unknown); $('#unk').hidden = !u.length;
+  $('#unk').innerHTML = u.length ? `<b>Movimientos sin clasificar:</b> ${u.map(([k, n]) => esc(k) + ' (' + n + ')').join(', ')}. No cuentan en los resultados; pídeme que los añada.` : '';
+}
+function handleCsv(f) {
+  return new Promise(res => { const rd = new FileReader(); rd.onload = () => { try { const nr = TRW.rowsFromCSV(String(rd.result)), mg = TRW.merge(ROWS, nr); ROWS = mg.rows; meta = {file: f.name, when: nowTxt()}; const ok = store.set('trw-rows-v1', ROWS) && store.set('trw-meta-v1', meta); recompute(); renderAll(); res(`<div class="card" style="border-color:var(--pos)"><b class="pos">CSV cargado.</b> <span class="small">${mg.added ? mg.added + ' movimientos nuevos' : 'Sin movimientos nuevos'}; datos hasta el ${esc(fd(R.last))}.${ok ? '' : ' Este navegador no deja guardarlo: tendrás que subirlo otra vez la próxima vez.'}</span> <a class="btn main small" href="#resumen" style="margin-top:8px">Ver resumen</a></div>`); } catch (err) { res(`<div class="note"><b>${esc(f.name)}:</b> ${esc(err.message)}</div>`); } }; rd.onerror = () => res('<div class="note"><b>No he podido abrir el archivo.</b></div>'); rd.readAsText(f); });
+}
+async function handleFiles(files) {
+  const m = $('#umsg'); m.innerHTML = '<p class="small">Leyendo…</p>'; const out = [];
+  for (const f of files) {
+    if (/\.pdf$/i.test(f.name) || f.type === 'application/pdf') { const box = document.createElement('div'); await handlePdf(f, box); out.push(box.innerHTML); }
+    else out.push(await handleCsv(f));
+  }
+  m.innerHTML = out.join('<div style="height:8px"></div>');
+}
+$('#file').addEventListener('change', e => { handleFiles([...e.target.files]); e.target.value = ''; });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(ev => document.addEventListener(ev, e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); drop.classList.add('on'); } }));
+['dragleave', 'drop'].forEach(ev => document.addEventListener(ev, e => { if (ev === 'dragleave' && e.relatedTarget) return; drop.classList.remove('on'); }));
+document.addEventListener('drop', e => { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); const fs = [...e.dataTransfer.files]; if (location.hash === '#renta' && fs.length === 1 && /\.pdf$/i.test(fs[0].name)) { handlePdf(fs[0], $('#imsg')); return; } if (location.hash !== '#actualizar') location.hash = '#actualizar'; handleFiles(fs); });
+$('#reset').addEventListener('click', () => { Object.keys(localStorage).filter(k => k.startsWith('trw-')).forEach(k => store.del(k)); ROWS = SEED; meta = {}; INF = []; recompute(); renderAll(); $('#umsg').innerHTML = '<p class="small">Borrado. Sube tu CSV para empezar.</p>'; });
+
+// ================= NAVEGACIÓN =================
+const VIEWS = ['resumen', 'ventas', 'cartera', 'renta', 'actualizar'];
+function route() {
+  let v = location.hash.slice(1); if (v === 'operaciones' || v === 'derivados') v = 'ventas'; if (!VIEWS.includes(v)) v = 'resumen'; if (!R) v = 'actualizar';
+  $$('[data-view]').forEach(s => s.hidden = s.dataset.view !== v);
+  $$('#tabs a').forEach(a => a.setAttribute('aria-current', a.getAttribute('href') === '#' + v ? 'page' : 'false'));
+  if (v === 'resumen') requestAnimationFrame(() => { drawLine(); drawBars(); });
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', route);
+function renderAll() {
+  $$('#tabs a').forEach(a => a.hidden = !R && a.getAttribute('href') !== '#actualizar');
+  $('#welcome').hidden = !!R;
+  if (!R) { $('#upd').textContent = 'Sin datos todavía: sube tu CSV para empezar'; $('#dinfo').textContent = 'Aún no has subido ningún CSV.'; return; }
+  renderHero(); renderPeriod(); renderVentas(); renderCartera(); renderRenta(); renderInfo(); }
+recompute(); renderAll(); route(); loadPrices(false);
+}
+</script>
+</body>
+</html>

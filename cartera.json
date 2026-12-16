@@ -1,0 +1,15 @@
+{
+  "_ayuda": "ISIN del valor: ticker de Yahoo Finance. Si no sabes el ticker, deja \"\" y se busca solo.",
+  "IE00B5BMR087": "SXR8.DE",
+  "IE00BGV5VN51": "XAIX.DE",
+  "IE00B8GKDB10": "VGWD.DE",
+  "US67066G1040": "NVDA",
+  "US68389X1054": "ORCL",
+  "US92840M1027": "VST",
+  "US92537N1081": "VRT",
+  "US21873S1087": "CRWV",
+  "US0937121079": "BE",
+  "AU0000185993": "IREN",
+  "US6700024010": "NVAX",
+  "BTC": "BTC-EUR"
+}
