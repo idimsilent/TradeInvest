@@ -218,7 +218,7 @@ def intradia(cartera):
         try:
             sym = resolve(isin, sym)
             t = yf.Ticker(sym)
-            h = t.history(period="5d", interval="15m", auto_adjust=False)
+            h = t.history(period="5d", interval="15m", auto_adjust=False, prepost=True)
             ccy = (getattr(t, "history_metadata", None) or {}).get("currency") or "EUR"
             serie = to_eur(h, ccy, fmt=None, latest_fx=True)
             if serie:
@@ -349,9 +349,11 @@ def noticias(cartera, hist, intra, prev):
         if name and a.get("tipo") != "ETF":
             try:
                 q = "bitcoin" if isin in CRYPTO else '"%s" acciones' % name
-                x["news"] = rss(q, "es", 7, 4)
+                clave = "bitcoin" if isin in CRYPTO else name.lower()
+                propias = lambda L: [n for n in L if clave in n["t"].lower()]   # solo titulares que nombran al valor
+                x["news"] = propias(rss(q, "es", 7, 10))[:4]
                 if len(x["news"]) < 2:
-                    x["news"] += rss("bitcoin price" if isin in CRYPTO else '"%s" stock' % name, "en", 7, 4 - len(x["news"]))
+                    x["news"] += propias(rss("bitcoin price" if isin in CRYPTO else '"%s" stock' % name, "en", 7, 10))[:4 - len(x["news"])]
             except Exception as e:
                 print(f"noticias {isin}: {e}")
                 x["news"] = (prev.get("hold", {}).get(isin) or {}).get("news", [])
