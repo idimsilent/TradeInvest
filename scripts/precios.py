@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Crea site/precios.json con el último precio en euros de cada valor de cartera.json.
+"""Crea site/precios.json (último precio en euros de cada valor de cartera.json) y
+site/historico.json (cierres semanales en euros de cartera.json y pasados.json, para la gráfica de patrimonio).
 
-Fuentes, en orden: Tradegate (bolsa alemana, en euros y por ISIN), CoinGecko para cripto,
-y Yahoo Finance como reserva. Si todo falla, se mantiene el último precio publicado.
+Precio actual: Tradegate (bolsa alemana, en euros y por ISIN), CoinGecko para cripto, Yahoo (yfinance) de reserva.
+Histórico: Yahoo (yfinance), una vez al día. Si algo falla, se mantiene lo último publicado.
 """
 import datetime
 import json
@@ -71,26 +72,87 @@ def coingecko(isin):
     return p, "https://www.coingecko.com/es/monedas/" + cid
 
 
-_rates = {}
+_fx = {}
+
+
+def fx_weekly(ccy):
+    """Serie semanal de cuántos ccy vale 1 euro."""
+    import yfinance as yf
+    if ccy not in _fx:
+        h = yf.Ticker("EUR" + ccy + "=X").history(start="2021-01-01", interval="1wk", auto_adjust=False)
+        _fx[ccy] = [(d.strftime("%Y-%m-%d"), float(v)) for d, v in h["Close"].dropna().items()]
+    return _fx[ccy]
+
+
+def rate_at(ccy, day):
+    serie = fx_weekly(ccy)
+    r = serie[0][1]
+    for d, v in serie:
+        if d > day:
+            break
+        r = v
+    return r
+
+
+def search(isin):
+    import yfinance as yf
+    qs = [q for q in yf.Search(isin, max_results=8).quotes if q.get("symbol")]
+    us = ("NMS", "NYQ", "NGM", "NCM", "ASE", "PCX", "BTS")
+    for pref in ((us,) if isin.startswith("US") else ()) + (("GER",), ("FRA", "STU", "MUN", "PAR", "AMS", "MIL")):
+        for q in qs:
+            if q.get("exchange") in pref:
+                return q["symbol"]
+    return qs[0]["symbol"] if qs else None
 
 
 def yahoo(sym):
-    global yahoo_ok
-    if not yahoo_ok or not sym:
-        raise ValueError("Yahoo no disponible")
-    try:
-        m = get("https://query1.finance.yahoo.com/v8/finance/chart/" + urllib.parse.quote(sym) + "?range=5d&interval=1d")["chart"]["result"][0]["meta"]
-    except Exception:
-        yahoo_ok = False
-        raise
-    p, ccy = float(m["regularMarketPrice"]), m.get("currency") or "EUR"
+    import yfinance as yf
+    if not sym:
+        raise ValueError("sin ticker")
+    t = yf.Ticker(sym)
+    p, ccy = float(t.fast_info["last_price"]), t.fast_info.get("currency") or "EUR"
     if ccy in ("GBp", "GBX"):
         p, ccy = p / 100, "GBP"
     if ccy != "EUR":
-        if ccy not in _rates:
-            _rates[ccy] = float(get("https://query1.finance.yahoo.com/v8/finance/chart/EUR" + ccy + "=X?range=5d&interval=1d")["chart"]["result"][0]["meta"]["regularMarketPrice"])
-        p = p / _rates[ccy]
+        p = p / fx_weekly(ccy)[-1][1]
     return p, "https://finance.yahoo.com/quote/" + urllib.parse.quote(sym)
+
+
+def historico(valores, prev):
+    """Cierres semanales en euros desde 2021 (ajustados por splits; la web los cuadra con tus operaciones)."""
+    import yfinance as yf
+    out, sin = {}, []
+    for isin, sym in valores.items():
+        try:
+            if isin in CRYPTO and not sym:
+                sym = isin + "-EUR"
+            sym = sym or search(isin)
+            if not sym:
+                raise ValueError("ticker no encontrado")
+            t = yf.Ticker(sym)
+            h = t.history(start="2021-01-01", interval="1wk", auto_adjust=False)
+            ccy = (getattr(t, "history_metadata", None) or {}).get("currency") or "EUR"
+            serie = []
+            for d, v in h["Close"].dropna().items():
+                day, v = d.strftime("%Y-%m-%d"), float(v)
+                if ccy in ("GBp", "GBX"):
+                    v, c = v / 100, "GBP"
+                else:
+                    c = ccy
+                if c != "EUR":
+                    v = v / rate_at(c, day)
+                serie.append([day, round(v, 4)])
+            if not serie:
+                raise ValueError("sin datos")
+            out[isin] = serie
+        except Exception as e:
+            print(f"histórico {isin} ({sym}): {e}")
+            if isin in prev:
+                out[isin] = prev[isin]
+            else:
+                sin.append(isin)
+        time.sleep(0.3)
+    return out, sin
 
 
 def main():
@@ -119,6 +181,21 @@ def main():
                 missing.append(isin)
         time.sleep(0.3)
     os.makedirs("site", exist_ok=True)
+    # Histórico: como mucho una vez cada 20 horas
+    valores = {k: v for f in ("cartera.json", "pasados.json") if os.path.exists(f)
+               for k, v in json.load(open(f, encoding="utf-8")).items() if not k.startswith("_")}
+    try:
+        ph = get(PAGES + "historico.json", tries=1)
+    except Exception:
+        ph = {}
+    fresh = ph.get("updated") and (datetime.datetime.now(datetime.timezone.utc) - datetime.datetime.fromisoformat(ph["updated"])).total_seconds() < 20 * 3600
+    if fresh and set(valores) <= set(ph.get("weekly", {})) | set(ph.get("sin", [])):
+        hist = ph
+    else:
+        weekly, sin = historico(valores, ph.get("weekly", {}))
+        hist = {"updated": NOW(), "weekly": weekly, "sin": sin}
+    json.dump(hist, open("site/historico.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+    print(f"histórico: {len(hist['weekly'])} valores")
     json.dump({"updated": NOW(), "prices": out, "missing": missing},
               open("site/precios.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"{len(out)} precios, {len(missing)} sin precio")
