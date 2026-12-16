@@ -5,8 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "17 6-21 * * 1-5"   # cada hora en días laborables (hora UTC)
-    - cron: "17 */6 * * 0,6"    # fines de semana, para la cripto
+    - cron: "*/15 6-21 * * 1-5"   # cada 15 minutos en horario de bolsa (hora UTC)
+    - cron: "7 */2 * * 0,6"       # fines de semana, para la cripto
 
 permissions:
   contents: read
@@ -18,22 +18,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  datos:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q yfinance
-      - name: Buscar precios
+      - name: Precios, histórico y noticias
         run: python scripts/precios.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
+  publicar:
+    needs: datos
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - id: deployment
         uses: actions/deploy-pages@v4

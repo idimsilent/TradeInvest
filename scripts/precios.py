@@ -230,7 +230,7 @@ def intradia(cartera):
 
 
 # ---------- Noticias y analistas ----------
-SUFIJOS = re.compile(r"(,?\s+(inc\.?|incorporated|corporation|corp\.?|holdings?|co\.?|company|limited|ltd\.?|plc|n\.v\.|s\.a\.|ag|se|class [a-c]|group))+$", re.I)
+SUFIJOS = re.compile(r"(,?\s+(inc\.?|incorporated|corporation|corp\.?|holdings?|co\.?|company|limited|ltd\.?|llc|plc|n\.v\.|s\.a\.|ag|se|class [a-c]|group))+$", re.I)
 
 
 def limpio(nombre):
@@ -334,6 +334,11 @@ def noticias(cartera, hist, intra, prev):
         an, an_upd = prev["an"], pa
     else:
         an, an_upd = analistas(cartera, prev.get("an", {})), NOW()
+    pn = prev.get("updated")
+    if pn and (ahora - datetime.datetime.fromisoformat(pn)).total_seconds() < 50 * 60 and set(k for k, v in cartera.items() if v != "onvista") <= set(prev.get("hold", {})):
+        for isin, x in prev["hold"].items():   # titulares de hace poco: solo se recalcula la variación del precio
+            x["chg"] = cambios((hist.get("daily") or {}).get(isin), intra.get(isin))
+        return {**prev, "an_updated": an_upd, "an": an, "chg_updated": NOW()}
     hold = {}
     for isin, sym in cartera.items():
         if sym == "onvista":
