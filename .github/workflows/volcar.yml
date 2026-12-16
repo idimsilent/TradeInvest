@@ -1,0 +1,11 @@
+name: Volcar datos (temporal)
+on: workflow_dispatch
+jobs:
+  volcar:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for f in historico intradia noticias precios; do
+            curl -sL -o $f.json "https://idimsilent.github.io/TradeInvest/$f.json?x=$RANDOM"
+            gzip -9c $f.json | base64 -w 3000 | sed "s/^/$f:/"
+          done
