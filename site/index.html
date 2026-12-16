@@ -211,7 +211,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
 <section data-view="cartera" hidden>
  <div class="band"><div class="wrap">
   <h2>Lo que tienes ahora</h2>
-  <p class="mut small" style="margin-top:6px;max-width:72ch">El precio medio es al que tendría que estar para no ganar ni perder. Los precios se actualizan solos cada hora (Yahoo Finance). Si algo no tiene precio, escribe su valor a mano.</p>
+  <p class="mut small" style="margin-top:6px;max-width:72ch">El precio medio es al que tendría que estar para no ganar ni perder. Los precios se actualizan solos cada hora (Tradegate y CoinGecko). Si algo no tiene precio, escribe su valor a mano.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px"><span id="cpxb"></span><span class="small mut" id="cpxs"></span></div>
   <p class="pxmsg" style="margin-top:6px"></p>
   <div class="scroll" style="margin-top:10px"><table class="stack" id="tc"><thead><tr><th class="l">Activo</th><th>Cantidad</th><th>Precio medio</th><th>Invertido</th><th>Valor</th><th>Resultado</th></tr></thead><tbody></tbody></table></div>
@@ -927,7 +927,7 @@ const posValue = a => {
   return null; };
 const PXBTN = () => `<button class="btn small main" type="button" data-act="px">Recargar precios</button>`;
 const fmtTs = t => { const d = new Date(t); return `${d.getDate()} ${MES[d.getMonth()]}, ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; };
-function pxStatus() { if (!PX) return 'precios: aún no cargados'; const m = Math.round((Date.now() - PX.ts) / 60000); return `precios de Yahoo Finance del ${PX.label}` + (m > 180 ? ' (pueden estar algo viejos)' : ''); }
+function pxStatus() { if (!PX) return 'precios: aún no cargados'; const m = Math.round((Date.now() - PX.ts) / 60000); return `precios de bolsa del ${PX.label}` + (m > 180 ? ' (pueden estar algo viejos)' : ''); }
 async function loadPrices(manual) {
   const say = h => { if (manual) $$('.pxmsg').forEach(e => e.innerHTML = h); };
   try {
