@@ -855,8 +855,8 @@ function renderHero() {
   if (!L) { $('#hnum').textContent = 'Aún no has invertido'; return; }
   const G = L.R + L.U;
   $('#hnum').textContent = (G >= 0 ? 'Has ganado ' : 'Vas perdiendo ') + eur(Math.abs(G));
-  $('#hw').innerHTML = `<span class="${cls(L.R)}">${esc(eur(L.R, 1))}</span>`; $('#hl').innerHTML = `<span class="${cls(L.U)}">${esc(eur(L.U, 1))}</span>`; $('#ht').textContent = eur(L.P);
-  $('#pexp').innerHTML = `Tu patrimonio es lo que valen hoy tus inversiones (<b>${esc(eur(L.V))}</b>) ${L.pocket >= 0 ? 'más' : 'menos'} lo ${L.pocket >= 0 ? 'ganado' : 'perdido'} que no has vuelto a invertir (<b>${esc(eur(Math.abs(L.pocket)))}</b>). De tu bolsillo sigue metido <b>${esc(eur(L.D))}</b>. El efectivo que tienes parado no cuenta.`;
+  $('#hw').textContent = eur(L.R, 1); $('#hl').textContent = eur(L.U, 1); $('#ht').textContent = eur(L.P);
+  $('#pexp').innerHTML = (Math.abs(L.pocket) < 1 ? `Tu patrimonio es lo que valen hoy tus inversiones. Lo que has ganado ya está dentro, porque lo has vuelto a invertir.` : `Tu patrimonio es lo que valen hoy tus inversiones (<b>${esc(eur(L.V))}</b>) ${L.pocket > 0 ? 'más lo ganado' : 'menos lo perdido'} que no has vuelto a invertir (<b>${esc(eur(Math.abs(L.pocket)))}</b>).`) + ` De tu bolsillo sigue metido <b>${esc(eur(L.D))}</b>: la diferencia es lo que has ${G >= 0 ? 'ganado' : 'perdido'}. El efectivo que tienes parado no cuenta.`;
   const open = Object.values(R.A).filter(a => a.q), np = open.map(a => ({a, s: nowPrice(a).src}));
   const sc = np.filter(x => x.s === 'cost'), sh = np.filter(x => x.s === 'hist');
   $('#ptot').innerHTML = (sc.length ? `Sin precio (cuentan a lo que pagaste): ${esc(sc.map(x => aName(x.a)).join(', '))}. Puedes poner su valor en Cartera. ` : '') + (sh.length ? `Con el último cierre semanal: ${esc(sh.map(x => aName(x.a)).join(', '))}.` : '');
@@ -882,7 +882,7 @@ function drawLine() {
   const L = TL[TL.length-1];
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.innerHTML = `<defs><clipPath id="cpa"><path d="${Dp}L${X(t1)},0L${X(t0)},0Z"/></clipPath><clipPath id="cpb"><path d="${Dp}L${X(t1)},${H}L${X(t0)},${H}Z"/></clipPath></defs>${g}
-   <path d="${between}" fill="var(--pos)" fill-opacity=".42" clip-path="url(#cpa)"/><path d="${between}" fill="var(--neg)" fill-opacity=".42" clip-path="url(#cpb)"/>
+   <path d="${between}" fill="var(--pos)" fill-opacity=".5" clip-path="url(#cpa)"/><path d="${between}" fill="var(--neg)" fill-opacity=".5" clip-path="url(#cpb)"/>
    <path d="${Dp}" fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="5 4"/>
    <path d="${Pp}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
    <circle cx="${X(t1)}" cy="${Y(L.P)}" r="5" fill="var(--acc)" stroke="var(--sky)" stroke-width="2"/><text x="${X(t1)-8}" y="${Y(Math.max(L.P, L.D))-12}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor">${esc(eur(L.P))}</text>
@@ -1026,7 +1026,7 @@ let PX = store.get('trw-px-v1', null);
 const posValue = a => {
   const u = store.get('trw-pv-v1', {})[a.i];
   let lp = PX && PX.prices[a.i] && PX.prices[a.i].p > 0 ? PX.prices[a.i] : null;
-  if (lp && a.k !== 'der') { const r = lp.p / (a.cost / a.q); if (r > 10 || r < 0.1) lp = null; }
+  if (lp && a.k !== 'der' && /yahoo/.test(lp.src || '')) { const r = lp.p / (a.cost / a.q); if (r > 20 || r < 0.02) lp = null; }
   if (u && Math.abs(u.q - a.q) < 1e-5 && (!lp || (u.ts || 0) > PX.ts)) return {v:u.v, d:u.d, user:true};
   if (lp) return {v: lp.p * a.q, d: PX.label, live:true, src: lp.src, p: lp.p};
   return null; };
