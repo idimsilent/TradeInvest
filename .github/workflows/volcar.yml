@@ -1,7 +1,0 @@
-name: Volcar histórico (temporal)
-on: workflow_dispatch
-jobs:
-  volcar:
-    runs-on: ubuntu-latest
-    steps:
-      - run: curl -sL -w "\nHTTP %{http_code}\n" -o h.json "https://idimsilent.github.io/TradeInvest/historico.json?x=$RANDOM"; ls -la h.json; gzip -9c h.json | base64 -w 3000 | sed "s/^/B64:/"

@@ -72,6 +72,28 @@ def coingecko(isin):
     return p, "https://www.coingecko.com/es/monedas/" + cid
 
 
+def onvista(isin):
+    q = get("https://api.onvista.de/api/v1/instruments/query?limit=5&searchValue=" + urllib.parse.quote(isin))
+    items = [x for x in (q.get("list") or []) if x.get("isin") == isin] or (q.get("list") or [])
+    if not items:
+        raise ValueError("onvista: no encontrado")
+    it = items[0]
+    snap = get("https://api.onvista.de/api/v1/instruments/%s/%s/snapshot" % (it["entityType"], it["entityValue"]))
+    quotes = [snap.get("quote")] + list((snap.get("quoteList") or {}).get("list") or [])
+    best = None
+    for qq in quotes:
+        if not qq or (qq.get("isoCurrency") or "EUR") != "EUR":
+            continue
+        p = num(qq.get("last")) or num(qq.get("bid"))
+        if p and p > 0 and (best is None or str(qq.get("datetimeLast", "")) > str(best[1])):
+            best = (p, qq.get("datetimeLast", ""))
+    if not best:
+        print("   onvista claves:", list(snap.keys())[:20], str(snap.get("quote"))[:300])
+        raise ValueError("onvista sin precio en euros")
+    url = (it.get("urls") or {}).get("WEBSITE") or "https://www.onvista.de/suche/?searchValue=" + isin
+    return best[0], url
+
+
 _fx = {}
 
 
@@ -165,8 +187,14 @@ def main():
     for isin, sym in cartera.items():
         if isin.startswith("_"):
             continue
-        sources = [("coingecko", lambda: coingecko(isin))] if isin in CRYPTO else [("tradegate", lambda: tradegate(isin))]
-        sources.append(("yahoo", lambda: yahoo(sym)))
+        if isin in CRYPTO:
+            sources = [("coingecko", lambda: coingecko(isin))]
+        elif sym == "onvista":
+            sources = [("onvista", lambda: onvista(isin))]
+        else:
+            sources = [("tradegate", lambda: tradegate(isin)), ("onvista", lambda: onvista(isin))]
+        if sym and sym != "onvista":
+            sources.append(("yahoo", lambda: yahoo(sym)))
         for name, fn in sources:
             try:
                 p, url = fn()
@@ -183,7 +211,7 @@ def main():
     os.makedirs("site", exist_ok=True)
     # Histórico: como mucho una vez cada 20 horas
     valores = {k: v for f in ("cartera.json", "pasados.json") if os.path.exists(f)
-               for k, v in json.load(open(f, encoding="utf-8")).items() if not k.startswith("_")}
+               for k, v in json.load(open(f, encoding="utf-8")).items() if not k.startswith("_") and v != "onvista"}
     try:
         ph = get(PAGES + "historico.json", tries=1)
     except Exception:

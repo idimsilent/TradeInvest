@@ -79,7 +79,13 @@ td .s a{color:inherit}
 .fig b{display:block;font:600 clamp(19px,2vw,24px)/1.1 Outfit,Inter,sans-serif}
 .fig span{font-size:13px;opacity:.85}
 .paper{margin-top:18px;background:color-mix(in srgb,var(--bg) 60%,transparent);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 14px;align-items:center}
-.paper input{width:9em;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;background:var(--bg);text-align:right}
+.lgd{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;margin-bottom:4px}
+.lgd span{display:inline-flex;align-items:center;gap:6px}
+.lgd i{display:inline-block;width:18px;height:0;border-top:2.5px solid currentColor}
+.lgd i.ld{border-top:2px dashed currentColor;opacity:.8}
+.lgd i.lg,.lgd i.ll{height:10px;border:0;border-radius:3px;background:var(--pos);opacity:.75}
+.lgd i.ll{background:var(--neg)}
+#ltip .r{display:flex;justify-content:space-between;gap:14px}
 .cbox{position:relative}
 #lc{display:block;width:100%;height:clamp(250px,30vw,340px);overflow:visible;touch-action:pan-y}
 #ltip,#btip{position:absolute;pointer-events:none;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;box-shadow:0 6px 20px rgb(0 0 0/.18);display:none;z-index:3;max-width:250px}
@@ -112,19 +118,20 @@ td .s a{color:inherit}
    <p class="kick" id="hkick"></p>
    <h1 id="hnum"></h1>
    <div class="figs">
-    <div class="fig"><span>Ganado</span><b id="hw"></b></div>
-    <div class="fig"><span>Perdido</span><b id="hl"></b></div>
-    <div class="fig"><span>Impuestos y comisiones</span><b id="ht"></b></div>
+    <div class="fig"><span>Ya cobrado</span><b id="hw"></b></div>
+    <div class="fig"><span>Sobre el papel</span><b id="hl"></b></div>
+    <div class="fig"><span>Tu patrimonio</span><b id="ht"></b></div>
    </div>
    <div class="paper" id="paper">
-    <div style="grid-column:1/-1"><b>Cartera abierta, sobre el papel: <span id="pres"></span></b><br><span class="small">Invertido <span id="pinv"></span> · <span id="pxs"></span></span></div>
-    <p class="small" style="grid-column:1/-1" id="ptot"></p>
-    <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button class="btn small" type="button" data-act="px">Recargar precios</button><span class="pxmsg"></span></div>
+    <p class="small" style="grid-column:1/-1" id="pexp"></p>
+    <p class="tiny" style="grid-column:1/-1" id="ptot"></p>
+    <div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center"><button class="btn small" type="button" data-act="px">Recargar precios</button><span class="tiny" id="pxs"></span><span class="pxmsg"></span></div>
    </div>
   </div>
   <div>
-   <p class="small" style="margin-bottom:4px"><b>Cómo ha ido creciendo lo ganado</b> · pasa el dedo o el ratón por la línea</p>
-   <div class="cbox"><svg id="lc" role="img" aria-label="Evolución de lo ganado acumulado"></svg><div id="ltip"></div></div>
+   <p class="small" style="margin-bottom:6px"><b>Tu patrimonio invertido</b> · pasa el dedo o el ratón por encima</p>
+   <div class="lgd" aria-hidden="true"><span><i class="lp"></i>Patrimonio</span><span><i class="ld"></i>Dinero tuyo metido</span><span><i class="lg"></i>Lo ganado</span><span><i class="ll"></i>Lo perdido</span></div>
+   <div class="cbox"><svg id="lc" role="img" aria-label="Evolución de tu patrimonio invertido"></svg><div id="ltip"></div></div>
   </div>
  </div></div>
 
@@ -157,10 +164,11 @@ td .s a{color:inherit}
 
 <!-- ================= VENTAS ================= -->
 <style>
-.vtools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.4fr);gap:10px;margin:16px 0 10px}
+.vtools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.4fr);gap:10px;margin:16px 0 10px}
 .vtools label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .vtools select,.vtools input{width:100%}
-@media(max-width:760px){.vtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vtools .q{grid-column:1/-1}}
+@media(max-width:900px){.vtools{grid-template-columns:repeat(3,minmax(0,1fr))}.vtools .q{grid-column:span 2}}
+@media(max-width:600px){.vtools{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.vtools .q{grid-column:1/-1}}
 .vrow2{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:22px;padding:3px;background:var(--card)}
 .seg button{min-height:38px;padding:0 14px;border:0;border-radius:19px;background:transparent;cursor:pointer}
@@ -195,6 +203,7 @@ details[open]>summary .chev{transform:rotate(90deg)}
    <label>Qué ver<select class="sel" id="vk"></select></label>
    <label>Año<select class="sel" id="vy"></select></label>
    <label>Mes<select class="sel" id="vm"></select></label>
+   <label>Ordenar<select class="sel" id="vs"><option value="rec">Más recientes</option><option value="old">Más antiguas</option><option value="win">Más ganancia</option><option value="loss">Más pérdida</option></select></label>
    <label class="q">Buscar<input class="inp" type="search" id="vq" placeholder="Apple, Nvidia, Sandisk…"></label>
   </div>
   <div class="vrow2">
@@ -500,7 +509,7 @@ var TRW = (function () {
         var a = asset(r), gross = (r.hasA === false || (!r.a && r.p)) ? r.s * r.p : -r.a, fee = -r.f + (pendFee[i] || 0);
         pendFee[i] = 0;
         addLot(i, r, r.s, gross, fee, false);
-        a.ops.push({ d: r.d, k: 'buy', q: r.s, p: r.s ? gross / r.s : 0, v: gross, fe: fee, x: !!r.synthetic });
+        a.ops.push({ d: r.d, dt: r.dt, k: 'buy', q: r.s, p: r.s ? gross / r.s : 0, v: gross, fe: fee, x: !!r.synthetic });
       } else if ((c === 'TRADING' && t === 'SELL') || (c === 'CORPORATE_ACTION' && /^(WARRANT_EXERCISE|FINAL_MATURITY|KNOCK_OUT|EXPIRY)$/.test(t))) {
         var a2 = asset(r), q = Math.abs(r.s), auto = c !== 'TRADING';
         if (!q) return;
@@ -513,19 +522,19 @@ var TRW = (function () {
           miss: cs.miss, auto: auto, tx: r.x,
           rem: (lots[i] || []).map(function (l) { return { idx: l.idx, q: l.q, d: l.d }; }) });
         if (r.x) taxAdj.push({ d: r.d, v: r.x, i: i, src: 'venta' });
-        a2.ops.push({ d: r.d, k: auto ? 'ko' : 'sell', q: q, p: proceeds / q, v: proceeds, fe: sfee, r: res });
+        a2.ops.push({ d: r.d, dt: r.dt, k: auto ? 'ko' : 'sell', q: q, p: proceeds / q, v: proceeds, fe: sfee, r: res });
       } else if (c === 'CORPORATE_ACTION' && t === 'SPLIT') {
         var tot = held(i);
         if (tot > 0) (lots[i] || []).forEach(function (l) { l.q *= (tot + r.s) / tot; });
-        asset(r).ops.push({ d: r.d, k: 'split', q: r.s });
+        asset(r).ops.push({ d: r.d, dt: r.dt, k: 'split', q: r.s });
       } else if (c === 'CORPORATE_ACTION' && /^(SPIN_OFF|STOCK_DIVIDEND|BONUS_SHARES)$/.test(t)) {
         if (r.s > 0) addLot(i, r, r.s, 0, 0, true);
-        asset(r).ops.push({ d: r.d, k: 'spin', q: r.s });
+        asset(r).ops.push({ d: r.d, dt: r.dt, k: 'spin', q: r.s });
       } else if (c === 'DELIVERY' && t === 'MIGRATION') {
         /* traslado interno: sale y vuelve a entrar */
       } else if (c === 'DELIVERY' && r.s) {
-        if (r.s > 0) { addLot(i, r, r.s, r.p ? r.s * r.p : 0, 0, !r.p); asset(r).ops.push({ d: r.d, k: 'in', q: r.s }); }
-        else { consume(i, -r.s, r.d); asset(r).ops.push({ d: r.d, k: 'out', q: -r.s }); }
+        if (r.s > 0) { addLot(i, r, r.s, r.p ? r.s * r.p : 0, 0, !r.p); asset(r).ops.push({ d: r.d, dt: r.dt, k: 'in', q: r.s, v: r.p ? r.s * r.p : 0 }); }
+        else { var co = consume(i, -r.s, r.d); asset(r).ops.push({ d: r.d, dt: r.dt, k: 'out', q: -r.s, c: co.cg + co.cf }); }
       } else if (c === 'CASH' && INCOME[t]) {
         income.push({ d: r.d, g: INCOME[t], t: t, v: r.a, tx: r.x, i: i || '', oc: r.oc || '' });
         if (i && INCOME[t] === 'div') asset(r);
@@ -741,7 +750,7 @@ let ROWS = store.get('trw-rows-v1', null) || SEED, meta = store.get('trw-meta-v1
 let INF = store.get('trw-inf-v1', []);
 let R, TY;
 let P = store.get('trw-per-v2', {y:'all', m:'all', from:'', to:''});
-let V = store.get('trw-ven-v1', {k:'all', y:'all', m:'all', r:'all', v:'as'});
+let V = Object.assign({k:'all', y:'all', m:'all', r:'all', v:'as', s:'rec'}, store.get('trw-ven-v1', {}));
 const aName = a => a.label || a.n;
 
 function recompute() {
@@ -762,65 +771,158 @@ function agg(match) {
 }
 
 // ================= RESUMEN =================
-function snapValue() { let t = 0, ok = true; Object.values(R.A).filter(a => a.q).forEach(a => { const s = SNAP.pos[a.i]; if (s && Math.abs(s.q - a.q) < 1e-5) t += s.v; else ok = false; }); return ok ? t : null; }
-let LP = [];
+// ================= PATRIMONIO =================
+// Patrimonio = lo que valen hoy tus inversiones + lo ganado (o perdido) que no has vuelto a invertir.
+// Dinero tuyo metido = lo que pusiste de tu bolsillo y sigue invertido. La distancia entre las dos líneas es lo ganado en total.
+const DAY = 864e5;
+const isoD = t => new Date(t).toISOString().slice(0, 10);
+let HIST = store.get('trw-hist-v1', null);
+function histFn(i) {
+  const s = HIST && HIST.weekly && HIST.weekly[i]; if (!s || s.length < 2) return null;
+  const T = s.map(x => ts(x[0]) + 4 * DAY), P = s.map(x => +x[1]), n = T.length;
+  return { t0: T[0], at(t) { if (t <= T[0]) return P[0]; if (t >= T[n-1]) return P[n-1]; let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; } return P[lo] + (P[hi] - P[lo]) * (t - T[lo]) / (T[hi] - T[lo]); } };
+}
+function interp(A, t, step) {
+  const n = A.length; if (!n) return null; if (t <= A[0][0]) return A[0][1]; if (t >= A[n-1][0]) return A[n-1][1];
+  let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (A[m][0] <= t) lo = m; else hi = m; }
+  const a = A[lo], b = A[hi]; if (b[0] === a[0]) return b[1];
+  if (step && (b[1] / a[1] > 1.5 || a[1] / b[1] > 1.5)) return a[1];
+  return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]);
+}
+// Precio de hoy de una posición abierta: el de bolsa o el tuyo; si no hay, el último semanal; si tampoco, lo que pagaste.
+function nowPrice(a) { const pv = posValue(a); if (pv) return {p: pv.v / a.q, src: pv.user ? 'user' : 'px'}; if (a.k !== 'der' && histFn(a.i)) return {p: null, src: 'hist'}; return {p: a.cost / a.q, src: 'cost'}; }
+function priceModel(a, splits, tNow) {
+  const F = t => splits.reduce((m, s) => s[0] > t ? m * s[1] : m, 1);   // precio "de entonces" = precio actual × splits posteriores
+  const an = [];
+  a.ops.forEach(o => { if ((o.k === 'buy' || o.k === 'sell') && o.p > 0 && o.q > 0) { const t = ts(o.d); an.push([t, o.p / F(t)]); } });
+  if (a.q > 1e-9) { const np = nowPrice(a); if (np.p > 0) an.push([tNow, np.p]); }
+  an.sort((x, y) => x[0] - y[0]);
+  let cur = t => interp(an, t) || 0;
+  const h = a.k === 'der' ? null : histFn(a.i);
+  if (h && an.length) {
+    const K = an.filter(x => x[0] >= h.t0 - 7 * DAY).map(x => [x[0], x[1] / h.at(x[0])]).filter(x => isFinite(x[1]) && x[1] > 0.02 && x[1] < 50);
+    if (K.length) cur = t => t < h.t0 - 7 * DAY ? interp(an, t) : h.at(t) * interp(K, t, true);
+  }
+  return t => cur(t) * F(t);
+}
+let TL = null;
+function buildTimeline() {
+  const ev = [], key = (d, dt) => d + '|' + (dt || '');
+  Object.values(R.A).forEach(a => a.ops.forEach(o => {
+    const b = {d: o.d, o: key(o.d, o.dt), i: a.i};
+    if (o.k === 'buy') ev.push({...b, k: 'buy', q: o.q, c: o.v + (o.fe || 0)});
+    else if (o.k === 'split' || o.k === 'spin') ev.push({...b, k: o.k, q: o.q});
+    else if (o.k === 'in') ev.push({...b, k: 'buy', q: o.q, c: o.v || 0, tr: 1});
+    else if (o.k === 'out') ev.push({...b, k: 'sell', q: o.q, c: o.c || 0, r: 0, tr: 1});
+  }));
+  R.sales.forEach(s => ev.push({d: s.d, o: key(s.d, s.dt), i: s.i, k: 'sell', q: s.q, c: s.cost, r: s.r, auto: s.auto}));
+  R.income.forEach(x => ev.push({d: x.d, o: key(x.d), k: 'gain', v: x.v + x.tx, g: x.g}));
+  R.fees.forEach(x => ev.push({d: x.d, o: key(x.d), k: 'gain', v: x.v, g: 'fee'}));
+  R.taxAdj.forEach(x => ev.push({d: x.d, o: key(x.d), k: 'gain', v: x.v, g: 'tax'}));
+  ev.sort((x, y) => x.o < y.o ? -1 : x.o > y.o ? 1 : 0);
+  const first = ev.find(e => e.k === 'buy'); if (!first) return null;
+  // splits de cada valor, con su factor real
+  const SPL = {}, qq = {};
+  ev.forEach(e => { if (!e.i) return; const q0 = qq[e.i] || 0;
+    if (e.k === 'buy' || e.k === 'spin') qq[e.i] = q0 + e.q; else if (e.k === 'sell') qq[e.i] = q0 - e.q;
+    else if (e.k === 'split') { if (q0 > 1e-9) (SPL[e.i] = SPL[e.i] || []).push([ts(e.d) - 1, (q0 + e.q) / q0]); qq[e.i] = q0 + e.q; } });
+  const tNow = ts(today()), PM = {}, ST = {};
+  const price = (i, t) => (PM[i] || (PM[i] = priceModel(R.A[i], SPL[i] || [], tNow)))(t);
+  const st = i => ST[i] || (ST[i] = {q: 0, c: 0, gf: 0});
+  let pocket = 0, GF = 0, Rc = 0;
+  const apply = e => {
+    if (e.k === 'gain') { pocket += e.v; Rc += e.v; return; }
+    const s = st(e.i);
+    if (e.k === 'buy') { const use = e.tr ? 0 : Math.min(e.c, Math.max(0, pocket)); pocket -= use; s.gf += use; GF += use; s.q += e.q; s.c += e.c; }
+    else if (e.k === 'sell') { const fr = s.c > 1e-9 ? Math.min(1, e.c / s.c) : 1, back = s.gf * fr; s.gf -= back; GF -= back; pocket += back + e.r; Rc += e.r; s.q -= e.q; s.c -= e.c;
+      if (s.q <= 1e-7) { pocket += s.gf; GF -= s.gf; s.gf = 0; s.c = 0; s.q = 0; } }
+    else s.q += e.q;
+  };
+  const grid = []; for (let t = ts(first.d) - 7 * DAY; t < tNow; t += 7 * DAY) grid.push(t); grid.push(tNow);
+  const pts = []; let k = 0;
+  grid.forEach(t => {
+    const wk = [];
+    while (k < ev.length && ts(ev[k].d) <= t) { apply(ev[k]); wk.push(ev[k]); k++; }
+    let V = 0, C = 0; Object.entries(ST).forEach(([i, s]) => { if (s.q > 1e-9) { V += s.q * price(i, t); C += s.c; } });
+    pts.push({t, d: isoD(t), P: V + pocket, D: C - GF, R: Rc, U: V - C, V, pocket, ev: wk});
+  });
+  return pts;
+}
 function renderHero() {
-  const o = agg(() => true);
-  $('#hkick').textContent = 'Desde ' + MESL[+R.first.slice(5,7)-1] + ' de ' + R.first.slice(0,4) + ' · dinero ya cobrado';
-  $('#hnum').textContent = (o.net >= 0 ? 'Has ganado ' : 'Has perdido ') + eur(Math.abs(o.net));
-  $('#hw').textContent = eur(o.win, 1); $('#hl').textContent = eur(o.loss, 1); $('#ht').textContent = eur(o.tax + o.fees, 1);
-  const open = Object.values(R.A).filter(a => a.q), inv = open.reduce((s, a) => s + a.cost, 0);
-  $('#pinv').textContent = eur(inv);
-  const pr = open.map(a => ({a, pv: posValue(a)})), known = pr.filter(x => x.pv), unk = pr.filter(x => !x.pv);
+  TL = buildTimeline();
+  const L = TL && TL[TL.length - 1];
+  $('#hkick').textContent = 'Desde ' + MESL[+R.first.slice(5,7)-1] + ' de ' + R.first.slice(0,4) + ' · contando lo que aún no has vendido';
+  if (!L) { $('#hnum').textContent = 'Aún no has invertido'; return; }
+  const G = L.R + L.U;
+  $('#hnum').textContent = (G >= 0 ? 'Has ganado ' : 'Vas perdiendo ') + eur(Math.abs(G));
+  $('#hw').innerHTML = `<span class="${cls(L.R)}">${esc(eur(L.R, 1))}</span>`; $('#hl').innerHTML = `<span class="${cls(L.U)}">${esc(eur(L.U, 1))}</span>`; $('#ht').textContent = eur(L.P);
+  $('#pexp').innerHTML = `Tu patrimonio es lo que valen hoy tus inversiones (<b>${esc(eur(L.V))}</b>) ${L.pocket >= 0 ? 'más' : 'menos'} lo ${L.pocket >= 0 ? 'ganado' : 'perdido'} que no has vuelto a invertir (<b>${esc(eur(Math.abs(L.pocket)))}</b>). De tu bolsillo sigue metido <b>${esc(eur(L.D))}</b>. El efectivo que tienes parado no cuenta.`;
+  const open = Object.values(R.A).filter(a => a.q), np = open.map(a => ({a, s: nowPrice(a).src}));
+  const sc = np.filter(x => x.s === 'cost'), sh = np.filter(x => x.s === 'hist');
+  $('#ptot').innerHTML = (sc.length ? `Sin precio (cuentan a lo que pagaste): ${esc(sc.map(x => aName(x.a)).join(', '))}. Puedes poner su valor en Cartera. ` : '') + (sh.length ? `Con el último cierre semanal: ${esc(sh.map(x => aName(x.a)).join(', '))}.` : '');
   $('#pxs').textContent = pxStatus();
-  if (known.length) {
-    const u = known.reduce((t, x) => t + x.pv.v - x.a.cost, 0);
-    $('#pres').innerHTML = `<span class="${cls(u)}">${esc(eur(u,1))}</span>`;
-    $('#ptot').innerHTML = `Total contando la cartera: <b>${esc(eur(o.net + u, 1))}</b>` + (unk.length ? ` <span class="tiny">· sin precio (no cuentan): ${esc(unk.map(x => aName(x.a)).join(', '))}. Puedes poner su valor en Cartera.</span>` : '');
-  } else { $('#pres').textContent = '—'; $('#ptot').textContent = 'Aún no hay precios: se actualizan solos cada hora.'; }
-  // línea acumulada
-  const ev = [];
-  R.sales.forEach(s => ev.push([s.d, s.r, aName(R.A[s.i]) + (s.auto ? ' (se cerró sola)' : '')]));
-  R.income.forEach(x => ev.push([x.d, x.v + x.tx, {div:'Dividendo', int:'Intereses', sav:'Saveback', pre:'Premio'}[x.g] + (x.g === 'div' && R.A[x.i] ? ' ' + R.A[x.i].n : '')]));
-  R.fees.forEach(x => ev.push([x.d, x.v, x.t]));
-  ev.sort((a, b) => a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0);
-  LP = []; let c = 0;
-  ev.forEach(e => { c += e[1]; const l = LP[LP.length-1]; if (l && l.d === e[0]) { l.c = c; l.v += e[1]; l.l.push(e); } else LP.push({d:e[0], c, v:e[1], l:[e]}); });
+  $('#lc').setAttribute('aria-label', `Evolución de tu patrimonio invertido: hoy ${eur(L.P)}, con ${eur(L.D)} de tu bolsillo; ${G >= 0 ? 'ganado' : 'perdido'} ${eur(Math.abs(G))}.`);
   drawLine();
 }
 const ts = s => Date.parse(s + 'T00:00:00Z');
 function drawLine() {
-  const svg = $('#lc'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !LP.length) return;
-  const t0 = ts(R.first), t1 = Math.max(ts(R.last), ts(LP[LP.length-1].d) + 1);
-  const pL = 4, pR = 70, pT = 30, pB = 24;
-  const ymin = Math.min(0, ...LP.map(p => p.c)), ymax = Math.max(0, ...LP.map(p => p.c));
-  const X = t => pL + (t - t0) / (t1 - t0) * (W - pL - pR), Y = v => pT + (ymax - v) / ((ymax - ymin) || 1) * (H - pT - pB);
-  let d = `M${X(t0)},${Y(0)}`; LP.forEach(p => { d += `H${X(ts(p.d))}V${Y(p.c)}`; }); d += `H${X(t1)}`;
-  const span = ymax - ymin, step = [100, 250, 500, 1000, 2500, 5000, 10000].find(s => span / s <= 5) || 20000;
+  const svg = $('#lc'), W = svg.clientWidth, H = svg.clientHeight; if (!W || !TL || TL.length < 2) return;
+  const t0 = TL[0].t, t1 = TL[TL.length-1].t;
+  const pL = 4, pR = 74, pT = 30, pB = 24;
+  const ymin = Math.min(0, ...TL.map(p => Math.min(p.P, p.D))), ymax = Math.max(1, ...TL.map(p => Math.max(p.P, p.D))) * 1.03;
+  const X = t => pL + (t - t0) / ((t1 - t0) || 1) * (W - pL - pR), Y = v => pT + (ymax - v) / ((ymax - ymin) || 1) * (H - pT - pB);
+  const path = f => TL.map((p, j) => (j ? 'L' : 'M') + X(p.t).toFixed(1) + ',' + Y(f(p)).toFixed(1)).join('');
+  const Pp = path(p => p.P), Dp = path(p => p.D);
+  const between = Pp + TL.slice().reverse().map(p => 'L' + X(p.t).toFixed(1) + ',' + Y(p.D).toFixed(1)).join('') + 'Z';
+  const span = ymax - ymin, step = [500, 1000, 2500, 5000, 10000, 20000, 50000].find(s => span / s <= 5) || 100000;
   let g = '';
   for (let v = Math.ceil(ymin / step) * step; v <= ymax + 1e-9; v += step) g += `<line x1="${pL}" x2="${W-pR}" y1="${Y(v)}" y2="${Y(v)}" stroke="currentColor" stroke-opacity="${v===0?.45:.15}"/><text x="${W-pR+8}" y="${Y(v)+4}" font-size="12" fill="currentColor" fill-opacity=".8">${esc(eur0(v))}</text>`;
-  for (let y = +R.first.slice(0,4) + 1; y <= +R.last.slice(0,4); y++) { const x = X(Date.UTC(y,0,1)); g += `<text x="${x}" y="${H-5}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".8">${y}</text><line x1="${x}" x2="${x}" y1="${H-pB}" y2="${H-pB+4}" stroke="currentColor" stroke-opacity=".5"/>`; }
-  const last = LP[LP.length-1];
+  const y0 = new Date(t0).getUTCFullYear(), y1 = new Date(t1).getUTCFullYear();
+  for (let y = y0 + 1; y <= y1; y++) { const x = X(Date.UTC(y,0,1)); g += `<text x="${x}" y="${H-5}" font-size="12" text-anchor="middle" fill="currentColor" fill-opacity=".8">${y}</text><line x1="${x}" x2="${x}" y1="${H-pB}" y2="${H-pB+4}" stroke="currentColor" stroke-opacity=".5"/>`; }
+  const L = TL[TL.length-1];
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.innerHTML = `${g}<path d="${d}V${Y(0)}H${X(t0)}Z" fill="var(--bg)" fill-opacity=".28"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-   <circle cx="${X(t1)}" cy="${Y(last.c)}" r="5" fill="var(--acc)" stroke="var(--sky)" stroke-width="2"/><text x="${X(t1)-8}" y="${Y(last.c)-12}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor">${esc(eur(last.c,1))}</text>
-   <g id="lh" style="display:none"><line id="lhl" y1="${pT-10}" y2="${H-pB}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="3 3"/><circle id="lhc" r="5.5" fill="currentColor" stroke="var(--sky)" stroke-width="2"/></g>`;
+  svg.innerHTML = `<defs><clipPath id="cpa"><path d="${Dp}L${X(t1)},0L${X(t0)},0Z"/></clipPath><clipPath id="cpb"><path d="${Dp}L${X(t1)},${H}L${X(t0)},${H}Z"/></clipPath></defs>${g}
+   <path d="${between}" fill="var(--pos)" fill-opacity=".42" clip-path="url(#cpa)"/><path d="${between}" fill="var(--neg)" fill-opacity=".42" clip-path="url(#cpb)"/>
+   <path d="${Dp}" fill="none" stroke="currentColor" stroke-opacity=".8" stroke-width="1.6" stroke-dasharray="5 4"/>
+   <path d="${Pp}" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+   <circle cx="${X(t1)}" cy="${Y(L.P)}" r="5" fill="var(--acc)" stroke="var(--sky)" stroke-width="2"/><text x="${X(t1)-8}" y="${Y(Math.max(L.P, L.D))-12}" text-anchor="end" font-size="14" font-weight="600" fill="currentColor">${esc(eur(L.P))}</text>
+   <g id="lh" style="display:none"><line id="lhl" y1="${pT-10}" y2="${H-pB}" stroke="currentColor" stroke-opacity=".7" stroke-dasharray="3 3"/><circle id="lhd" r="4" fill="var(--sky)" stroke="currentColor" stroke-width="2"/><circle id="lhc" r="5.5" fill="currentColor" stroke="var(--sky)" stroke-width="2"/></g>`;
   svg._X = X; svg._Y = Y;
 }
+function weekTxt(evs) {
+  const out = [], S = evs.filter(e => e.k === 'sell' && !e.tr).sort((a, b) => Math.abs(b.r) - Math.abs(a.r)), B = evs.filter(e => e.k === 'buy' && !e.tr);
+  S.slice(0, 3).forEach(e => out.push(`${e.auto ? 'Se cerró sola' : 'Vendiste'} ${esc(aName(R.A[e.i]))}: <span class="${cls(e.r)}">${esc(eur(e.r, 1))}</span>`));
+  if (S.length > 3) out.push(`y ${S.length - 3} ventas más`);
+  if (B.length) out.push(`${B.length === 1 ? 'Compraste ' + esc(aName(R.A[B[0].i])) : B.length + ' compras'} por ${esc(eur(B.reduce((t, e) => t + e.c, 0)))}`);
+  return out;
+}
 function lineHover(e) {
-  const svg = $('#lc'), tip = $('#ltip'); if (!svg._X || !LP.length) return;
+  const svg = $('#lc'), tip = $('#ltip'); if (!svg._X || !TL || TL.length < 2) return;
   const r = svg.getBoundingClientRect(), mx = e.clientX - r.left;
-  let best = LP[0], bd = 1e9; LP.forEach(p => { const dd = Math.abs(svg._X(ts(p.d)) - mx); if (dd < bd) { bd = dd; best = p; } });
-  const x = svg._X(ts(best.d)), y = svg._Y(best.c), g = svg.querySelector('#lh');
-  g.style.display = ''; svg.querySelector('#lhl').setAttribute('x1', x); svg.querySelector('#lhl').setAttribute('x2', x); svg.querySelector('#lhc').setAttribute('cx', x); svg.querySelector('#lhc').setAttribute('cy', y);
-  tip.innerHTML = `<b>${esc(fd(best.d))}</b><div>Llevabas <b>${esc(eur(best.c,1))}</b></div>` + best.l.slice(0,4).map(e => `<div>${esc(e[2])}: <span class="${cls(e[1])}">${esc(eur(e[1],1))}</span></div>`).join('') + (best.l.length > 4 ? `<div class="mut">y ${best.l.length-4} más</div>` : '');
+  let j = 0, bd = 1e9; TL.forEach((p, k) => { const dd = Math.abs(svg._X(p.t) - mx); if (dd < bd) { bd = dd; j = k; } });
+  const p = TL[j], x = svg._X(p.t), y = svg._Y(p.P), G = p.R + p.U, g = svg.querySelector('#lh');
+  g.style.display = ''; ['#lhl'].forEach(s => { svg.querySelector(s).setAttribute('x1', x); svg.querySelector(s).setAttribute('x2', x); });
+  svg.querySelector('#lhc').setAttribute('cx', x); svg.querySelector('#lhc').setAttribute('cy', y); svg.querySelector('#lhd').setAttribute('cx', x); svg.querySelector('#lhd').setAttribute('cy', svg._Y(p.D));
+  const wt = weekTxt(p.ev);
+  tip.innerHTML = `<b>${j === TL.length - 1 ? 'Hoy' : 'Semana del ' + esc(fd(isoD(p.t - 6 * DAY)))}</b>
+    <div class="r"><span>Patrimonio</span><b>${esc(eur(p.P))}</b></div><div class="r"><span>Dinero tuyo</span><span>${esc(eur(p.D))}</span></div>
+    <div class="r"><span>${G >= 0 ? 'Ganado' : 'Perdido'} en total</span><b class="${cls(G)}">${esc(eur(G, 1))}</b></div>
+    <div class="tiny mut">ya cobrado ${esc(eur(p.R, 1))} · sobre el papel ${esc(eur(p.U, 1))}</div>` + (wt.length ? `<div class="tiny" style="margin-top:6px;border-top:1px solid var(--line);padding-top:6px">${wt.join('<br>')}</div>` : '');
   tip.style.display = 'block'; let left = x + 14; if (left + tip.offsetWidth > r.width) left = x - tip.offsetWidth - 14;
-  tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, y - 50) + 'px';
+  tip.style.left = Math.max(0, left) + 'px'; tip.style.top = Math.max(0, Math.min(y - 60, r.height - tip.offsetHeight)) + 'px';
 }
 $('#lc').addEventListener('pointermove', lineHover);
 $('#lc').addEventListener('pointerdown', lineHover);
 $('#lc').addEventListener('pointerleave', () => { $('#ltip').style.display = 'none'; const g = $('#lc').querySelector('#lh'); if (g) g.style.display = 'none'; });
 const lineRO = new ResizeObserver(drawLine); lineRO.observe($('#lc'));
+async function loadHist() {
+  try {
+    const r = await fetch('historico.json?d=' + today(), {cache: 'no-cache'}); if (!r.ok) return;
+    const j = await r.json(); if (!j || !j.weekly) return;
+    HIST = {updated: j.updated, weekly: j.weekly}; store.set('trw-hist-v1', HIST);
+    if (R) renderHero();
+  } catch (e) {}
+}
 
 // periodo
 const hasRange = () => P.from || P.to;
@@ -886,6 +988,8 @@ function renderVentas() {
   $('#vy').innerHTML = `<option value="all">Todos</option>` + ys.map(y => `<option value="${y}" ${V.y===y?'selected':''}>${y}</option>`).join('');
   $('#vm').innerHTML = `<option value="all">Todos</option>` + MESL.map((m, i) => { const k = String(i+1).padStart(2,'0'); return `<option value="${k}" ${V.m===k?'selected':''}>${m}</option>`; }).join('');
   $('#vm').disabled = V.y === 'all'; if (V.y === 'all') V.m = 'all';
+  $('#vs').value = V.s;
+  const byS = { rec: (a, b) => a.dt < b.dt ? 1 : a.dt > b.dt ? -1 : 0, old: (a, b) => a.dt < b.dt ? -1 : a.dt > b.dt ? 1 : 0, win: (a, b) => b.r - a.r, loss: (a, b) => a.r - b.r }[V.s] || ((a, b) => a.dt < b.dt ? 1 : -1);
   $$('#vr button').forEach(b => b.setAttribute('aria-pressed', b.dataset.r === V.r)); $$('#vv button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === V.v));
   const q = $('#vq').value.trim().toLowerCase();
   const L = R.sales.filter(s => (V.k === 'all' || s.k === V.k) && (V.y === 'all' || s.d.startsWith(V.y)) && (V.m === 'all' || s.d.slice(5,7) === V.m) && (V.r === 'all' || (V.r === 'win' ? s.r >= 0 : s.r < 0)) && (!q || (aName(R.A[s.i]) + ' ' + R.A[s.i].n + ' ' + s.i).toLowerCase().includes(q)));
@@ -895,23 +999,24 @@ function renderVentas() {
   const saleLine = s => { const a = R.A[s.i], un = a.k === 'der' ? ' títulos' : a.k === 'cri' ? '' : ' acciones', pr = s.cost > 0 ? s.r / s.cost : null;
     return `<div class="sl"><div class="dt">${esc(fd(s.d))}</div><div><span class="k">${s.auto ? 'Se cerró sola' : 'Venta'}</span> de ${esc(qty(s.q))}${un} a <b>${esc(price(s.ps))}</b>${s.def ? ' <span class="tag w">regla de 2 meses</span>' : ''}<div class="x">${esc(boughtTxt(s))} · te costaron ${esc(eur(s.cost))}, recibiste ${esc(eur(s.proc))}</div></div><div style="text-align:right"><b class="${cls(s.r)}">${esc(eur(s.r,1))}</b>${pr != null ? `<div class="tiny ${cls(s.r)}">${esc(pct(pr))}</div>` : ''}</div></div>`; };
   if (V.v === 'list') {
-    const S = L.slice().sort((a, b) => a.dt < b.dt ? 1 : -1);
+    const S = L.slice().sort(byS);
     $('#vlist').innerHTML = S.length ? `<div class="mv">${S.map(s => saleLine(s).replace('<div class="sl"><div class="dt">', `<div class="sl"><div class="dt">`).replace('<div><span class="k">', `<div><b>${esc(aName(R.A[s.i]))}</b> · <span class="k">`)).join('')}</div>` : '<p class="mut" style="padding:14px 0">No hay ventas con estos filtros.</p>';
     return;
   }
   const by = {}; L.forEach(s => (by[s.i] = by[s.i] || []).push(s));
-  const G = Object.entries(by).map(([i, ss]) => ({a:R.A[i], ss, r:ss.reduce((t, s) => t + s.r, 0), c:ss.reduce((t, s) => t + s.cost, 0), last:ss.reduce((m, s) => s.d > m ? s.d : m, ''), ko:ss.some(s => s.auto)})).sort((x, y) => y.r - x.r);
+  const G = Object.entries(by).map(([i, ss]) => ({a:R.A[i], ss, r:ss.reduce((t, s) => t + s.r, 0), c:ss.reduce((t, s) => t + s.cost, 0), last:ss.reduce((m, s) => s.dt > m ? s.dt : m, ''), first:ss.reduce((m, s) => !m || s.dt < m ? s.dt : m, ''), ko:ss.some(s => s.auto)})).sort(V.s === 'win' ? (x, y) => y.r - x.r : V.s === 'loss' ? (x, y) => x.r - y.r : V.s === 'old' ? (x, y) => x.first < y.first ? -1 : 1 : (x, y) => x.last < y.last ? 1 : -1);
   const mx = Math.max(1, ...G.map(g => Math.abs(g.r)));
   $('#vlist').innerHTML = G.map(g => { const wpct = Math.abs(g.r) / mx * 50;
-    return `<details class="as"><summary><div><div class="nm">${esc(aName(g.a))} <span class="tag">${esc(KL[g.a.k])}</span>${g.ko ? ' <span class="tag n">se cerró sola</span>' : ''}${g.a.q ? ' <span class="tag p">aún tienes</span>' : ''}</div><div class="sub">${g.ss.length} ${g.ss.length > 1 ? 'ventas' : 'venta'} · última el ${esc(fd(g.last))}</div></div>
+    return `<details class="as"><summary><div><div class="nm">${esc(aName(g.a))} <span class="tag">${esc(KL[g.a.k])}</span>${g.ko ? ' <span class="tag n">se cerró sola</span>' : ''}${g.a.q ? ' <span class="tag p">aún tienes</span>' : ''}</div><div class="sub">${g.ss.length} ${g.ss.length > 1 ? 'ventas' : 'venta'} · última el ${esc(fd(g.last.slice(0,10)))}</div></div>
       <div class="dv" aria-hidden="true"><i style="${g.r >= 0 ? `left:50%;width:${wpct}%;background:var(--pos)` : `right:50%;width:${wpct}%;background:var(--neg)`}"></i></div>
       <div class="rv"><b class="${cls(g.r)}">${esc(eur(g.r,1))}</b>${g.c > 0 ? `<span class="tiny ${cls(g.r)}">${esc(pct(g.r/g.c))}</span>` : ''}</div><span class="chev" aria-hidden="true">›</span></summary>
-      <div class="mv">${g.ss.slice().sort((a, b) => a.dt < b.dt ? 1 : -1).map(saleLine).join('')}</div></details>`; }).join('') || '<p class="mut" style="padding:14px 0">No hay ventas con estos filtros.</p>';
+      <div class="mv">${g.ss.slice().sort(V.s === 'old' ? byS : (a, b) => a.dt < b.dt ? 1 : -1).map(saleLine).join('')}</div></details>`; }).join('') || '<p class="mut" style="padding:14px 0">No hay ventas con estos filtros.</p>';
 }
 const vsave = () => { store.set('trw-ven-v1', V); renderVentas(); };
 $('#vk').addEventListener('change', e => { V.k = e.target.value; vsave(); });
 $('#vy').addEventListener('change', e => { V.y = e.target.value; V.m = 'all'; vsave(); });
 $('#vm').addEventListener('change', e => { V.m = e.target.value; vsave(); });
+$('#vs').addEventListener('change', e => { V.s = e.target.value; vsave(); });
 $('#vq').addEventListener('input', renderVentas);
 $('#vr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V.r = b.dataset.r; vsave(); });
 $('#vv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; V.v = b.dataset.v; vsave(); });
@@ -1154,7 +1259,8 @@ function renderAll() {
   $('#welcome').hidden = !!R;
   if (!R) { $('#upd').textContent = 'Sin datos todavía: sube tu CSV para empezar'; $('#dinfo').textContent = 'Aún no has subido ningún CSV.'; return; }
   renderHero(); renderPeriod(); renderVentas(); renderCartera(); renderRenta(); renderInfo(); }
-recompute(); renderAll(); route(); loadPrices(false);
+window.TRDBG = {get TL() { return TL; }, get R() { return R; }, get HIST() { return HIST; }, posValue, agg};
+recompute(); renderAll(); route(); loadPrices(false); loadHist();
 }
 </script>
 </body>
