@@ -1,3 +1,4 @@
 # Nunca subir datos personales
 *.csv
 *.pdf
+__pycache__/
