@@ -195,6 +195,23 @@ mark{background:none;color:var(--yl);font-weight:750}
 .ent .f{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;grid-column:1/-1}
 .ent .f span{color:var(--mut)}
 .ent .f b{font-weight:600}
+.ent .yt{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto 18px;gap:12px;align-items:center;text-align:left;width:100%;padding:0;margin:0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ent .yt>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ent .yt>span b{font-size:15.5px}
+.ent .yt>b{font-size:15.5px}
+.ent .yt svg{width:18px;height:18px;fill:none;stroke:var(--mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+.ent .yt[aria-expanded=true] svg{transform:rotate(180deg)}
+.ent .yt:hover>span b{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}
+.yl{grid-column:1/-1;list-style:none;margin:4px 0 2px;background:var(--bg2);border-radius:12px;padding:4px 14px}
+.yl li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.yl li:first-child{border-top:0}
+.yl.many li{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto}
+.yl li i{font-style:normal;color:var(--mut);font-size:12px;display:block}
+.yl li>b{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
+.yl .yp{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.yl li.yz{grid-template-columns:minmax(0,1fr) auto;font-weight:700}
+.yl li.yz span{color:var(--mut);font-weight:600}
+@media(max-width:520px){.yl.many li{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.yl.many .yp{grid-column:1/-1}}
 .flag{font-size:12.5px;font-weight:600;color:var(--neg)}
 
 /* PERFIL */
@@ -1052,7 +1069,7 @@ const ago = iso => { const m = Math.round((Date.now() - Date.parse(iso)) / 60000
 const money = (v, c) => { try { return new Intl.NumberFormat('es-ES', {style: 'currency', currency: c || 'EUR', maximumFractionDigits: v >= 100 ? 0 : 2}).format(v); } catch (e) { return nf2.format(v) + ' ' + (c || ''); } };
 const chgSpan = (lab, v) => v == null ? '' : `<span>${lab} <b class="${cls(v)}">${esc(pct(v))}</b></span>`;
 const newsLi = n => `<li><a href="${esc(/^https:\/\//.test(n.u) ? n.u : '#')}" target="_blank" rel="noopener">${n.l === 'en' ? '<span class="lang">EN</span>' : ''}${esc(n.t)}</a><span class="m">${esc(n.s)}${n.d ? ' · ' + esc(ago(n.d)) : ''}</span></li>`;
-function byEntity(S) { const g = {}; S.forEach(s => { (g[s.i] = g[s.i] || {a:R.A[s.i], t:0, c:0, r:0, n:0, def:0, free:false}); const x = g[s.i]; x.t += s.proc; x.c += s.cost; x.r += s.r; x.n++; x.def += s.def || 0; x.free = x.free || s.free; }); return Object.values(g).sort((x, y) => y.t - x.t); }
+function byEntity(S) { const g = {}; S.forEach(s => { (g[s.i] = g[s.i] || {a:R.A[s.i], t:0, c:0, r:0, n:0, def:0, free:false, L:[]}); const x = g[s.i]; x.L.push(s); x.t += s.proc; x.c += s.cost; x.r += s.r; x.n++; x.def += s.def || 0; x.free = x.free || s.free; }); return Object.values(g).sort((x, y) => y.t - x.t); }
 // ================= ESTADO =================
 let ROWS = store.get('trw-rows-v1', null) || SEED, meta = store.get('trw-meta-v1', {});
 let R = null, TY = {};
@@ -1411,7 +1428,7 @@ $('#vq').addEventListener('input', renderVentas);
 $('#vlist').addEventListener('click', e => { const b = e.target.closest('button.row'); if (!b) return; const i = b.dataset.v; VOPEN.has(i) ? VOPEN.delete(i) : VOPEN.add(i); renderVentas(); });
 
 // ================= RENTA =================
-let RY = store.get('trw-ry-v1', null), YO = false;
+let RY = store.get('trw-ry-v1', null), YO = false, YOPEN = new Set();
 const CAT = [
   {k: 'acc', t: 'Acciones', cas: 'Casillas 0326 a 0338', where: 'Ganancias y pérdidas patrimoniales → Transmisión de acciones admitidas a negociación. Un solo «Alta» por empresa, con todas sus ventas del año sumadas: Renta Web pide el nombre de la empresa en cada uno.', hdr: 'Entidad emisora'},
   {k: 'etf', t: 'ETFs', cas: 'Casillas 2224 a 2236', where: 'Ganancias y pérdidas patrimoniales → Fondos cotizados (ETF). Un solo «Alta» por ETF con el importe global de sus ventas. Es un apartado propio desde la Renta 2025: no los mezcles con las acciones.', hdr: 'ETF'},
@@ -1448,6 +1465,12 @@ function renderRenta() {
   }
   $('#rexp').innerHTML = cards.join('');
 }
+// De dónde sale cada total: una fila por venta con la fecha de compra, la de venta y el resultado
+function yoList(x) {
+  const buy = s => s.free ? 'gratis (escisión)' : !s.b0 ? '—' : s.b0 === s.b1 || !s.b1 ? fd(s.b0) : `${fd(s.b0)} a ${fd(s.b1)}`;
+  const rows = [...x.L].sort((a, b) => (a.dt || a.d).localeCompare(b.dt || b.d)).map(s => `<li>${x.many ? `<span class="yp">${esc(aName(R.A[s.i]))}</span>` : ''}<span><i>Compra</i>${esc(buy(s))}</span><span><i>Venta</i>${esc(fd(s.d))}</span><b class="${cls(s.r)}">${esc(eur(s.r, 1))}</b></li>`).join('');
+  return `<ul class="yl${x.many ? ' many' : ''}">${rows}<li class="yz"><span>Total</span><b class="${cls(x.r)}">${esc(eur(x.r, 1))}</b></li></ul>`;
+}
 function renderYo(T) {
   const S = R.sales.filter(s => s.d.startsWith(RY)), mig = R.migr, inBorr = mig && mig.slice(0, 4) <= RY;
   const B = [];
@@ -1460,13 +1483,14 @@ function renderYo(T) {
   if (T.pre > 0.004) simple('Casilla 0360', 'Acciones regaladas y premios', 'Ganancias patrimoniales que no vienen de una venta (premios con fines publicitarios).', field('Importe', T.pre));
   CAT.forEach(c => {
     const L = S.filter(s => (c.k === 'otro' ? (s.k === 'otro' || s.k === 'bono') : s.k === c.k)); if (!L.length) return;
-    const all = M => { if (!M.length) return []; const x = {name: 'Todos tus derivados', sub: `${M.length} venta${M.length > 1 ? 's' : ''} de ${new Set(M.map(s => s.i)).size} producto${new Set(M.map(s => s.i)).size > 1 ? 's' : ''} sumadas`, t: 0, c: 0, r: 0, n: M.length, d0: M.reduce((m, s) => (s.b0 && s.b0 < m ? s.b0 : m), M[0].b0 || M[0].d), d1: M.reduce((m, s) => (s.d > m ? s.d : m), M[0].d)}; M.forEach(s => { x.t += s.proc; x.c += s.cost; x.r += s.r; }); return [x]; };
+    const all = M => { if (!M.length) return []; const x = {name: 'Todos tus derivados', sub: `${M.length} venta${M.length > 1 ? 's' : ''} de ${new Set(M.map(s => s.i)).size} producto${new Set(M.map(s => s.i)).size > 1 ? 's' : ''} sumadas`, t: 0, c: 0, r: 0, n: M.length, L: M, many: true, d0: M.reduce((m, s) => (s.b0 && s.b0 < m ? s.b0 : m), M[0].b0 || M[0].d), d1: M.reduce((m, s) => (s.d > m ? s.d : m), M[0].d)}; M.forEach(s => { x.t += s.proc; x.c += s.cost; x.r += s.r; }); return [x]; };
     const grp = c.one ? all : byEntity;
     const G = [...grp(L.filter(s => !s.def)), ...grp(L.filter(s => s.def)).map(x => ({...x, def: 1, name: x.name ? 'Derivados recomprados antes de 2 meses' : x.name}))].sort((x, y) => y.t - x.t), tot = L.reduce((t, s) => t + s.r, 0);
-    B.push(`<div class="blk"><div class="bh"><span class="cas">${c.cas}</span><h3>${c.t} <span class="${cls(tot)}" style="font-size:15px">${esc(eur(tot, 1))}</span></h3><p>${c.where}</p></div>${G.map(x => `<div class="ent"><div><b>${esc(x.name || aName(x.a))}</b><div class="tiny mut">${esc(x.sub || x.a.i + (x.n > 1 ? ' · ' + x.n + ' ventas sumadas' : ''))}</div></div><b class="${cls(x.r)}">${esc(eur(x.r, 1))}</b><div class="f">${field('Valor de transmisión', x.t)}${field('Valor de adquisición', x.c)}</div>${x.d1 ? `<div class="f"><span>Fecha de adquisición</span> <b>${esc(fd(x.d0))}</b> <span class="mut tiny">(la primera compra)</span> &nbsp; <span>Fecha de transmisión</span> <b>${esc(fd(x.d1))}</b> <span class="mut tiny">(la última venta)</span></div>` : ''}${x.def ? '<div class="f"><span class="flag">Mete esta venta en un «Alta» aparte y marca «pérdida no computable por recompra de valores homogéneos» (regla de los 2 meses).</span></div>' : ''}</div>`).join('')}</div>`);
+    B.push(`<div class="blk"><div class="bh"><span class="cas">${c.cas}</span><h3>${c.t} <span class="${cls(tot)}" style="font-size:15px">${esc(eur(tot, 1))}</span></h3><p>${c.where}</p></div>${G.map(x => { const key = RY + c.k + (x.name || x.a.i) + (x.def ? 'd' : ''), op = YOPEN.has(key); return `<div class="ent"><button class="yt" type="button" data-yk="${esc(key)}" aria-expanded="${op}"><span><b>${esc(x.name || aName(x.a))}</b><span class="tiny mut">${esc(x.sub || x.a.i + (x.n > 1 ? ' · ' + x.n + ' ventas sumadas' : ''))}</span></span><b class="${cls(x.r)}">${esc(eur(x.r, 1))}</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>${op ? yoList(x) : ''}<div class="f">${field('Valor de transmisión', x.t)}${field('Valor de adquisición', x.c)}</div>${x.d1 ? `<div class="f"><span>Fecha de adquisición</span> <b>${esc(fd(x.d0))}</b> <span class="mut tiny">(la primera compra)</span> &nbsp; <span>Fecha de transmisión</span> <b>${esc(fd(x.d1))}</b> <span class="mut tiny">(la última venta)</span></div>` : ''}${x.def ? '<div class="f"><span class="flag">Mete esta venta en un «Alta» aparte y marca «pérdida no computable por recompra de valores homogéneos» (regla de los 2 meses).</span></div>' : ''}</div>`; }).join('')}</div>`);
   });
   $('#ryo').innerHTML = note + (B.join('') || '<p class="mut">Nada de Trade Republic que declarar en ' + RY + '.</p>') + '<div style="height:26px"></div>';
 }
+$('#ryo').addEventListener('click', e => { const b = e.target.closest('[data-yk]'); if (!b) return; const k = b.dataset.yk; YOPEN.has(k) ? YOPEN.delete(k) : YOPEN.add(k); renderYo(TY[RY]); });
 $('#rych').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; RY = b.dataset.y; store.set('trw-ry-v1', RY); renderRenta(); });
 $('#byo').addEventListener('click', () => { YO = !YO; renderRenta(); if (YO) $('#ryo').scrollIntoView({behavior: 'smooth', block: 'start'}); });
 $('#bpdf').addEventListener('click', () => makePdf());
