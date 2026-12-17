@@ -19,7 +19,7 @@ async function tradegate(isin) {
       'X-Requested-With': 'XMLHttpRequest',
       'User-Agent': 'Mozilla/5.0 (compatible; JInvest)'
     },
-    cf: {cacheTtl: 15, cacheEverything: true}
+    cf: {cacheTtl: 5, cacheEverything: true}
   });
   if (!r.ok) return null;
   const j = await r.json();
@@ -33,5 +33,5 @@ export async function onRequestGet({request}) {
   const L = [...new Set((url.searchParams.get('i') || '').split(','))].filter(x => ISIN.test(x)).sort().slice(0, 30);
   const out = {t: new Date().toISOString(), p: {}};
   await Promise.all(L.map(async i => { try { const p = await tradegate(i); if (p) out.p[i] = p; } catch (e) {} }));
-  return new Response(JSON.stringify(out), {headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=15'}});
+  return new Response(JSON.stringify(out), {headers: {'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=5'}});
 }

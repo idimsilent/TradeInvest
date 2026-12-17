@@ -1607,9 +1607,9 @@ function roll(root) {
 }
 
 // ================= PRECIOS EN DIRECTO =================
-function setLiveP(i, p) { const t = Date.now(); if (!PX) PX = {ts: t, label: fmtTs(t), prices: {}}; PX.prices[i] = {p, asof: new Date(t).toISOString(), src: '', live: 1}; const L = LIVEPTS[i] = LIVEPTS[i] || []; L.push([Math.floor(t / 1000), p]); if (L.length > 2000) L.shift(); delete HM[i]; delete PMC[i]; }
+function setLiveP(i, p) { const t = Date.now(), o = PX && PX.prices[i]; if (o && o.live && o.p === p && t - Date.parse(o.asof) < 60000) return; if (!PX) PX = {ts: t, label: fmtTs(t), prices: {}}; PX.prices[i] = {p, asof: new Date(t).toISOString(), src: '', live: 1}; const L = LIVEPTS[i] = LIVEPTS[i] || []; L.push([Math.floor(t / 1000), p]); if (L.length > 2000) L.shift(); delete HM[i]; delete PMC[i]; }
 async function binance(sym) { const r = await fetch('https://api.binance.com/api/v3/ticker/price?symbol=' + sym, {cache: 'no-store'}); const j = await r.json(); return +j.price; }
-async function loadLive() {
+async function loadLive(stocks = true) {
   const held = Object.values(R.A).filter(a => a.q > 1e-9); let got = false;
   for (const a of held.filter(a => CRYPTO_PAIR[a.i])) {
     let p = null; try { p = await binance(CRYPTO_PAIR[a.i]); } catch (e) {}
@@ -1617,7 +1617,7 @@ async function loadLive() {
     if (!(p > 0) && PRE.sim && PX && PX.prices[a.i]) p = PX.prices[a.i].p * (1 + (Math.random() - 0.45) * 0.004);   // solo en la vista previa
     if (p > 0) { setLiveP(a.i, p); got = true; }
   }
-  if (CF) {   // acciones y ETF al momento, desde Tradegate a través de la propia web
+  if (CF && stocks) {   // acciones y ETF al momento, desde Tradegate a través de la propia web
     const I = held.filter(a => a.k !== 'cri' && a.k !== 'der' && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(a.i)).map(a => a.i);
     if (I.length) try {
       const j = await (await fetch('/api/precios?i=' + I.join(','), {cache: 'no-store'})).json();
@@ -1639,22 +1639,33 @@ function refresh() {
   if (v === 'resumen' && HOVER == null) renderHero();
   if (v === 'noticias') renderNews();
 }
+// Cada 10 s: precios en directo (acciones y ETF de Tradegate, cripto de Binance). Cada minuto: los datos del robot.
+// Solo se repinta si algo ha cambiado, y nada se pide con la pestaña oculta.
+const FAST = 10000;
+const bolsaAbierta = () => { const d = new Date(new Date().toLocaleString('en-US', {timeZone: 'Europe/Madrid'})), h = d.getHours() + d.getMinutes() / 60; return d.getDay() >= 1 && d.getDay() <= 5 && h >= 7.9 && h < 22.1; };
+const firma = () => PX ? Object.entries(PX.prices).map(([k, v]) => k + ':' + v.p).join('|') : '';
 async function tick(first) {
   if (!R || document.hidden || LIVE.busy) return;
-  LIVE.busy = true; setLive('busy');
-  // cada 30 s: los precios (archivo pequeño) y la cripto en directo; lo demás, cuando hay datos nuevos o cada 5 min
-  let ch = false; try { ch = await loadPrices(); } catch (e) {}
-  const jobs = [];
-  if (first || ch || LIVE.n % 10 === 0) jobs.push(loadIntra(), loadNews(), loadMarket());
-  if (first || LIVE.n % 60 === 0) jobs.push(loadHist());
+  LIVE.busy = true;
+  const slow = first || LIVE.n % 6 === 0;
+  let ch = false;
+  if (slow) {
+    setLive('busy');
+    try { ch = await loadPrices(); } catch (e) {}
+    const jobs = [];
+    if (first || ch || LIVE.n % 30 === 0) jobs.push(loadIntra(), loadNews(), loadMarket());
+    if (first || LIVE.n % 180 === 0) jobs.push(loadHist());
+    try { await Promise.all(jobs); } catch (e) {}
+  }
   LIVE.n++;
-  try { await Promise.all(jobs); } catch (e) {}
-  try { await loadLive(); } catch (e) {}
+  const antes = firma();
+  try { await loadLive(slow || bolsaAbierta()); } catch (e) {}
   LIVE.busy = false; LIVE.ok = Date.now(); setLive('ok');
+  if (!slow && firma() === antes) return;
   HM = {}; PMC = {}; ANIM = !first; try { refresh(); } finally { ANIM = false; }
 }
-setInterval(() => tick(false), 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LIVE.ok > 25000) tick(false); });
+setInterval(() => tick(false), FAST);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - LIVE.ok > FAST - 2000) tick(false); });
 
 // ================= NAVEGACIÓN =================
 const VIEWS = ['resumen', 'noticias', 'ventas', 'renta', 'perfil'];
@@ -1676,7 +1687,7 @@ function route() {
 }
 addEventListener('hashchange', route);
 
-window.TRDBG = {tick, outlook, get TL() { return TL; }, get R() { return R; }, get PX() { return PX; }, get TY() { return TY; }, posNow, dayChg, newsItems, mkItems};
+window.TRDBG = {tick, outlook, renderHero, refresh, get TL() { return TL; }, get R() { return R; }, get PX() { return PX; }, get TY() { return TY; }, posNow, dayChg, newsItems, mkItems};
 recomputeAll(); route();
 if (R) tick(true);
 if ('serviceWorker' in navigator && location.protocol === 'https:' && (CF || /github\.io$/.test(location.hostname))) navigator.serviceWorker.register('sw.js').catch(() => {});
