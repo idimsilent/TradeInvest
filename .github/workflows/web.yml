@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    - cron: "*/15 6-21 * * 1-5"   # cada 15 minutos en horario de bolsa (hora UTC)
+    - cron: "3-58/5 6-21 * * 1-5"  # cada 5 minutos en horario de bolsa (hora UTC). Es lo mínimo que deja GitHub y a veces se salta turnos
     - cron: "7 */2 * * 0,6"       # fines de semana, para la cripto
 
 permissions:

@@ -4,6 +4,7 @@ site/precios.json   último precio en euros de cada valor de cartera.json
 site/historico.json cierres semanales (desde 2021) y diarios (último año) de cartera.json y pasados.json
 site/intradia.json  precios cada 15 minutos de los últimos 5 días de cartera.json
 site/noticias.json  titulares, variación del precio y opinión media de los analistas de cartera.json
+site/mercado.json   valor en bolsa y variación de hoy de las empresas de site/empresas.json (mapa del mercado)
 
 Precio actual: Tradegate (bolsa alemana, en euros y por ISIN), CoinGecko para cripto, Yahoo (yfinance) de reserva.
 Histórico: Yahoo (yfinance), una vez al día. Si algo falla, se mantiene lo último publicado.
@@ -105,7 +106,12 @@ def onvista(isin):
         print("   onvista:", str(snap.get("quote"))[:300])
         raise ValueError("onvista sin precio")
     url = (it.get("urls") or {}).get("WEBSITE") or "https://www.onvista.de/suche/?searchValue=" + isin
-    return best[0], url
+    cuando = None
+    try:   # hora real de la cotización: la web la usa para estimar el precio de los factores desde ahí
+        cuando = datetime.datetime.fromisoformat(str(best[1]).replace("Z", "+00:00")).astimezone(datetime.timezone.utc).isoformat()
+    except Exception:
+        pass
+    return best[0], url, cuando
 
 
 _fx = {}
@@ -268,6 +274,40 @@ def rss(q, lang="es", dias=7, n=4):
     return items[:n]
 
 
+# Medios de bolsa en español que suelen traer lo importante; salen primero
+FIABLES = ("expansión", "expansion", "cinco días", "cinco dias", "el economista", "eleconomista", "bolsamanía", "bolsamania",
+           "investing.com", "europa press", "business insider", "el confidencial", "estrategias de inversión", "finect",
+           "la información", "infobae", "reuters", "bloomberg", "efe", "el país", "el pais", "el mundo", "abc", "rankia",
+           "xtb", "bankinter", "capital", "cnbc", "yahoo")
+
+
+def orden(items):
+    """Primero los medios conocidos, luego lo más reciente."""
+    items = sorted(items, key=lambda n: n["d"] or "", reverse=True)
+    return sorted(items, key=lambda n: not any(f in n["s"].lower() for f in FIABLES))
+
+
+EN = re.compile(r"\b(the|to|of|and|is|are|for|with|why|how|stock|stocks|shares|means|buy|sell|after|its|this|what|will)\b", re.I)
+ES = re.compile(r"\b(de|la|el|los|las|del|por|para|con|que|una|un|sus|se|al|y|en)\b|[áéíóúñ¿¡]", re.I)
+
+
+def en_ingles(t):
+    return len(EN.findall(t)) > len(ES.findall(t))
+
+
+def traducir(texto, cache):
+    """Traduce un titular al español con MyMemory (API pública y gratuita). Se guarda para no repetir."""
+    if texto in cache:
+        return cache[texto]
+    url = "https://api.mymemory.translated.net/get?langpair=en%7Ces&q=" + urllib.parse.quote(texto[:450])
+    j = get(url, tries=1)
+    t = ((j or {}).get("responseData") or {}).get("translatedText") or ""
+    if t and "MYMEMORY WARNING" not in t.upper() and t.strip().lower() != texto.strip().lower():
+        cache[texto] = t.strip()
+        return cache[texto]
+    return None
+
+
 def analistas(cartera, prev):
     """Opinión media de los analistas (Yahoo Finance) y tendencia del precio. Una vez al día."""
     import yfinance as yf
@@ -339,7 +379,11 @@ def noticias(cartera, hist, intra, prev):
         for isin, x in prev["hold"].items():   # titulares de hace poco: solo se recalcula la variación del precio
             x["chg"] = cambios((hist.get("daily") or {}).get(isin), intra.get(isin))
         return {**prev, "an_updated": an_upd, "an": an, "chg_updated": NOW()}
-    hold = {}
+    hold, cache, n_tr = {}, {}, 0
+    for x in (prev.get("hold") or {}).values():
+        for n in x.get("news", []):
+            if n.get("tt"):
+                cache[n["t"]] = n["tt"]
     for isin, sym in cartera.items():
         if sym == "onvista":
             continue
@@ -350,21 +394,65 @@ def noticias(cartera, hist, intra, prev):
             try:
                 q = "bitcoin" if isin in CRYPTO else '"%s" acciones' % name
                 clave = "bitcoin" if isin in CRYPTO else name.lower()
-                propias = lambda L: [n for n in L if clave in n["t"].lower()]   # solo titulares que nombran al valor
-                x["news"] = propias(rss(q, "es", 7, 10))[:4]
-                if len(x["news"]) < 2:
-                    x["news"] += propias(rss("bitcoin price" if isin in CRYPTO else '"%s" stock' % name, "en", 7, 10))[:4 - len(x["news"])]
+                basura = re.compile(r"gr[aá]fico de acciones|precio de acciones, noticias|cotizaci[oó]n e historial|tipo de cambio|tokenized|\b(put|call)\s*\(|\d[\d.,]* (put|call)\b", re.I)
+                propias = lambda L: [n for n in L if clave in n["t"].lower() and not basura.search(n["t"])]   # solo titulares que nombran al valor, sin páginas de cotización
+                x["news"] = [n for n in orden(propias(rss(q, "es", 7, 16))) if not en_ingles(n["t"])][:6]
+                if len(x["news"]) < 2:   # pocas en español: se traducen las de fuera
+                    for n in orden(propias(rss("bitcoin price" if isin in CRYPTO else '"%s" stock' % name, "en", 5, 10)))[:3 - len(x["news"])]:
+                        try:
+                            if n_tr < 12 or n["t"] in cache:
+                                n_tr += n["t"] not in cache
+                                tt = traducir(n["t"], cache)
+                                if tt:
+                                    n["tt"] = tt
+                                    x["news"].append(n)
+                        except Exception as e:
+                            print(f"traducción: {e}")
             except Exception as e:
                 print(f"noticias {isin}: {e}")
                 x["news"] = (prev.get("hold", {}).get(isin) or {}).get("news", [])
             time.sleep(0.5)
         hold[isin] = x
     try:
-        mercado = rss("Wall Street", "es", 2, 8)
+        vistos, mercado = set(), []
+        for q in ("Wall Street bolsa", "bolsa mercados Ibex", "Reserva Federal BCE tipos"):
+            for n in rss(q, "es", 2, 8):
+                k = re.sub(r"\W+", "", n["t"].lower())[:50]
+                if k not in vistos:
+                    vistos.add(k)
+                    mercado.append(n)
+        mercado = [n for n in orden(mercado) if not en_ingles(n["t"])][:10]
     except Exception as e:
         print(f"noticias mercado: {e}")
         mercado = prev.get("mercado", [])
     return {"updated": NOW(), "an_updated": an_upd, "an": an, "hold": hold, "mercado": mercado}
+
+
+def mercado(emp, prev):
+    """Mapa del mercado: valor en bolsa (una vez al día) y variación de hoy de las empresas de empresas.json."""
+    import yfinance as yf
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    ys = {t: t.replace(".", "-") for t in emp}
+    caps, pc = prev.get("caps") or {}, prev.get("caps_updated")
+    if not pc or (ahora - datetime.datetime.fromisoformat(pc)).total_seconds() > 20 * 3600 or len(caps) < len(emp) * 0.8:
+        nuevo = {}
+        for t, y in ys.items():
+            try:
+                nuevo[t] = round(float(yf.Ticker(y).fast_info["market_cap"]) / 1e9, 1)
+            except Exception:
+                if t in caps:
+                    nuevo[t] = caps[t]
+        caps, pc = nuevo, NOW()
+    data = yf.download(list(ys.values()), period="5d", interval="1d", auto_adjust=False, progress=False, threads=True, group_by="ticker")
+    st = {}
+    for t, y in ys.items():
+        try:
+            c = data[y]["Close"].dropna()
+            if len(c) >= 2 and caps.get(t):
+                st[t] = [caps[t], round((float(c.iloc[-1]) / float(c.iloc[-2]) - 1) * 100, 2)]
+        except Exception:
+            pass
+    return {"updated": NOW(), "caps_updated": pc, "caps": caps, "stocks": st}
 
 
 def main():
@@ -386,8 +474,10 @@ def main():
             sources.append(("yahoo", lambda: yahoo(sym)))
         for name, fn in sources:
             try:
-                p, url = fn()
-                out[isin] = {"eur": round(p, 6), "src": name, "time": NOW(), "url": url}
+                res = fn()
+                p, url = res[0], res[1]
+                cuando = res[2] if len(res) > 2 and res[2] else NOW()
+                out[isin] = {"eur": round(p, 6), "src": name, "time": cuando, "url": url}
                 break
             except Exception as e:
                 print(f"{isin} [{name}]: {e}")
@@ -444,6 +534,19 @@ def main():
         prevn = anterior("noticias.json")
         if prevn:
             json.dump(prevn, open("site/noticias.json", "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+
+    pm = anterior("mercado.json")
+    try:
+        emp = json.load(open("site/empresas.json", encoding="utf-8"))
+        mk = mercado(emp, pm)
+        if len(mk["stocks"]) < 20 and pm.get("stocks"):
+            raise ValueError("pocos datos")
+        json.dump(mk, open("site/mercado.json", "w", encoding="utf-8"), separators=(",", ":"))
+        print(f"mercado: {len(mk['stocks'])} empresas")
+    except Exception as e:
+        print(f"mercado: {e}")
+        if pm:
+            json.dump(pm, open("site/mercado.json", "w", encoding="utf-8"), separators=(",", ":"))
 
 
 if __name__ == "__main__":
