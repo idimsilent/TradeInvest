@@ -120,8 +120,8 @@ main{padding:28px 0 64px}
 .card+.card{margin-top:12px}
 
 /* NOTICIAS */
-.news{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"op" "nc" "mk" "mv";gap:44px;align-items:start}
-.nop{grid-area:op}.nmk{grid-area:mk}.ncol{grid-area:nc}.mv{grid-area:mv;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px;margin-top:-20px}
+.news{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"mk" "mv" "op" "nc";gap:44px;align-items:start}
+.nop{grid-area:op}.nmk{grid-area:mk}.ncol{grid-area:nc}.mv{grid-area:mv;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 48px;margin-top:-24px}
 .opg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
 .opc{background:var(--bg2);border-radius:var(--r);padding:18px 20px 8px}
 .oph{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;letter-spacing:-.01em;margin-bottom:4px}
@@ -136,7 +136,6 @@ main{padding:28px 0 64px}
 .opi .why .m{display:block;color:var(--mut);font-size:12.5px;margin-top:3px}
 .opn{padding:12px 0 14px;font-size:14.5px;color:var(--mut)}
 .nf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px}
-.news .ntab{display:none}
 .nf{list-style:none}
 .nf li{padding:16px 0;border-bottom:1px solid var(--line)}
 .nf a.t{font-weight:600;font-size:16.5px;line-height:1.35;display:block}
@@ -245,10 +244,7 @@ mark{background:none;color:var(--yl);font-weight:750}
 /* móvil */
 @media(max-width:900px){
  .res,.news{grid-template-columns:minmax(0,1fr);gap:30px}
- .news{grid-template-areas:"tab" "op" "nc"}
- .news[data-t=m]{grid-template-areas:"tab" "mk" "mv"}
- .news .ntab{grid-area:tab;display:inline-flex;margin-bottom:-14px;justify-self:start}
- .news[data-t=n] .nmk,.news[data-t=n] .mv,.news[data-t=m] .ncol,.news[data-t=m] .nop{display:none}
+ .news{grid-template-areas:"mk" "mv" "op" "nc"}
  .nf,.mv{grid-template-columns:minmax(0,1fr)}
  .mv{margin-top:0;gap:26px}
  .hm{height:480px;border-radius:12px}
@@ -340,9 +336,8 @@ mark{background:none;color:var(--yl);font-weight:750}
 
 <!-- NOTICIAS -->
 <section data-view="noticias" hidden><div class="wrap news" data-t="n">
- <div class="seg ntab" id="ntab" role="group" aria-label="Qué ver"><button type="button" data-t="n">Noticias</button><button type="button" data-t="m">Mercado</button></div>
+ <h1 class="sr">Noticias y mercado</h1>
  <div class="nop">
-  <h1 class="sr">Noticias</h1>
   <div class="opg">
    <div class="opc up"><h2 class="oph"><i aria-hidden="true">▲</i>Qué podría subir</h2><div id="oup"></div></div>
    <div class="opc dn"><h2 class="oph"><i aria-hidden="true">▼</i>Qué podría bajar</h2><div id="odn"></div></div>
@@ -1254,13 +1249,11 @@ function renderOutlook() {
   $('#odn').innerHTML = !NEWS ? '<p class="opn">Cargando noticias…</p>' : O.dn.map(item).join('') || '<p class="opn">Hoy no hay noticias claramente malas sobre tus acciones.</p>';
 }
 function renderNews() {
-  $$('#ntab button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === NT)); $('.news').dataset.t = NT;
   renderOutlook(); renderMarket(); renderMovers(); roll($('[data-view=noticias]'));
   if (!NEWS) { $('#nfeed').innerHTML = '<li class="mut">Cargando noticias…</li>'; return; }
   $('#nupd').textContent = `De tus acciones y de la bolsa, en español. Actualizadas a las ${hhmm(Date.parse(NEWS.updated))}.`;
   $('#nfeed').innerHTML = newsItems().map(n => `<li><a class="t" href="${esc(/^https:\/\//.test(n.u) ? n.u : '#')}" target="_blank" rel="noopener">${hl(n.title)}</a><div class="m">${n.a ? `<span class="tag y">${esc(aName(n.a))}</span>` : '<span class="tag">Mercado</span>'}<span>${esc(n.s)}${n.d ? ' · ' + esc(ago(n.d)) : ''}${n.tt ? ' · traducida' : ''}</span>${n.a ? xLink(symOf(n.a)) : ''}</div></li>`).join('') || '<li class="mut">No hay noticias destacadas ahora mismo.</li>';
 }
-$('#ntab').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; NT = b.dataset.t; renderNews(); });
 function spark(a) {
   if (!histFn(a.i) && !facInfo(a)) return '<svg class="spk" viewBox="0 0 72 28" aria-hidden="true"><line x1="0" x2="72" y1="14" y2="14" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="2 4"/></svg>';
   const f = pm(a.i), t1 = Date.now(), t0 = t1 - DAY, n = 40, V = [];
@@ -1330,7 +1323,7 @@ function renderMovers() {
   $('#mup').innerHTML = I.slice(0, 5).map(row).join('') || '<p class="mut small">Sin datos todavía.</p>';
   $('#mdn').innerHTML = I.slice(-5).reverse().map(row).join('') || '<p class="mut small">Sin datos todavía.</p>';
 }
-$('.mv').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; if (NT === 'n') { NT = 'm'; renderNews(); } showMk(b.dataset.t, true); $('#hm').scrollIntoView({behavior: 'smooth', block: 'center'}); });
+$('.mv').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; showMk(b.dataset.t, true); $('#hm').scrollIntoView({behavior: 'smooth', block: 'center'}); });
 
 // ================= VENTAS =================
 let V = Object.assign({k: 'all', y: 'all', s: 'rec'}, store.get('trw-ven-v2', {})), VOPEN = new Set();
